@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'bridge_fetcher_stub.dart' if (dart.library.html) 'bridge_fetcher_web.dart';
+import 'bridge_fetcher_stub.dart' if (dart.library.js_interop) 'bridge_fetcher_web.dart';
 
 /// Injectable interface for fetching a Template package from a local bridge URL.
 abstract interface class BridgeService {

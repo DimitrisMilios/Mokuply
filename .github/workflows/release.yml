@@ -95,7 +95,7 @@ jobs:
 
       - name: Build web
         run: |
-          flutter build web --release
+          flutter build web --release --wasm
           node tools/fingerprint_web.mjs build/web
 
       - name: Commit the version and tag it

@@ -5,7 +5,7 @@ import '../models/template_data.dart';
 import 'template_package.dart';
 import 'storage_repository.dart';
 import 'storage_service_stub.dart'
-    if (dart.library.html) 'storage_service_web.dart';
+    if (dart.library.js_interop) 'storage_service_web.dart';
 
 export 'storage_repository.dart';
 
