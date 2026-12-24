@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mocuply/core/constants/store_specs.dart';
 import 'package:mocuply/views/editor/workspace/screen_card.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
+import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'package:mocuply/widgets/canvas/canvas_mockup_widget.dart';
 import 'package:mocuply/widgets/canvas/element/selection_chrome.dart';
 import 'package:mocuply/widgets/clay/clay.dart';
@@ -17,12 +18,19 @@ void main() {
   group('ScreenCard shadow & repaint isolation (ADR-0001)', () {
     testWidgets('does not use AnimatedContainer and wraps RepaintBoundary outside outer shadow', (tester) async {
       final vm = EditorViewModel();
-      addTearDown(vm.dispose);
-      vm.selectScreenshot(0);
+      final ws = EditorWorkspaceViewModel();
+      addTearDown(() {
+        ws.dispose();
+        vm.dispose();
+      });
+      ws.selectScreenshot(0);
 
       await tester.pumpWidget(
-        ChangeNotifierProvider<EditorViewModel>.value(
-          value: vm,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<EditorViewModel>.value(value: vm),
+            ChangeNotifierProvider<EditorWorkspaceViewModel>.value(value: ws),
+          ],
           child: const MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
@@ -67,7 +75,7 @@ void main() {
 
       // Deselecting screen 0 must NOT change the shadow blurRadius.
       if (vm.screenshotsCount > 1) {
-        vm.selectScreenshot(1);
+        ws.selectScreenshot(1);
         await tester.pump();
         final unselectedShadow =
             ((tester.widget<Container>(cardContainerFinder).decoration as BoxDecoration).boxShadow!).single;

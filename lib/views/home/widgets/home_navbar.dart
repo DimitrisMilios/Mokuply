@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../viewmodels/library_viewmodel.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import '../../../widgets/shared/brand_logo.dart';
 import '../../../widgets/shared/instant_motion_toggle_button.dart';
@@ -26,7 +26,7 @@ class HomeNavbar extends StatelessWidget {
             final bool showAiLabel = constraints.maxWidth >= 640;
             final bool showStartLabel = constraints.maxWidth >= 480;
             final bool showWordmark = constraints.maxWidth >= 360;
-            void start() => context.read<LibraryViewModel>().startNewProject();
+            void start() => context.read<AppNavigationViewModel>().startNewProject();
 
             return Row(
               children: [

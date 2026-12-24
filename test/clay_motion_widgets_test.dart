@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/layout/canvas_geometry.dart';
 import 'package:mocuply/services/screen_renderer.dart';
+import 'package:mocuply/viewmodels/app_navigation_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
+import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'package:mocuply/viewmodels/library_viewmodel.dart';
 import 'package:mocuply/viewmodels/motion_preferences_viewmodel.dart';
 import 'package:mocuply/views/editor/shell/panel_flight.dart';
@@ -266,7 +268,9 @@ void main() {
     );
     await prefs.load();
     final editor = EditorViewModel();
-    final library = LibraryViewModel(editor: editor);
+    final workspace = EditorWorkspaceViewModel();
+    final library = LibraryViewModel(editor: editor, workspace: workspace);
+    final nav = AppNavigationViewModel(editor: editor, workspace: workspace, library: library);
     final export = ExportViewModel(
       editor: editor,
       screenCapture: OverlayScreenCaptureService(() => null),
@@ -277,7 +281,9 @@ void main() {
         providers: [
           ChangeNotifierProvider<MotionPreferencesViewModel>.value(value: prefs),
           ChangeNotifierProvider<EditorViewModel>.value(value: editor),
+          ChangeNotifierProvider<EditorWorkspaceViewModel>.value(value: workspace),
           ChangeNotifierProvider<LibraryViewModel>.value(value: library),
+          ChangeNotifierProvider<AppNavigationViewModel>.value(value: nav),
           ChangeNotifierProvider<ExportViewModel>.value(value: export),
         ],
         child: MaterialApp(

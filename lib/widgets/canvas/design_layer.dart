@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../core/constants/store_specs.dart';
 import '../../core/layout/canvas_geometry.dart';
@@ -7,7 +9,7 @@ import '../../models/canvas_device_item.dart';
 import '../../models/canvas_image_item.dart';
 import '../../models/canvas_text_item.dart';
 import '../../models/element_kind.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'canvas_actions.dart';
 import 'canvas_text.dart';
 import 'device_frame/device_frame_widget.dart';
@@ -17,7 +19,8 @@ import 'snap_guide_overlay.dart';
 /// Every design element of one screen, bottom to top (frames, images,
 /// subtitle, title, extra text), plus the snap-guide overlay in the editor.
 class DesignLayer extends StatefulWidget {
-  final TemplateData data;
+  final MockupScreen data;
+  final StoreTarget store;
   final CanvasGeometry geometry;
 
   /// Null on exports and in preview mode.
@@ -33,6 +36,7 @@ class DesignLayer extends StatefulWidget {
   const DesignLayer({
     super.key,
     required this.data,
+    required this.store,
     required this.geometry,
     required this.actions,
     required this.selectedElementId,
@@ -53,12 +57,16 @@ class _DesignLayerState extends State<DesignLayer> {
     super.dispose();
   }
 
-  TemplateData get _data => widget.data;
+  MockupScreen get _data => widget.data;
   CanvasGeometry get _geometry => widget.geometry;
 
-  int? _decodeWidth(double drawnWidth, double elementScale) {
+  /// Live decode width bounded by Screen width × DPR, decoupled from dynamic
+  /// Element scale so dragging scale sliders never triggers image re-decodes.
+  int? _decodeWidth(double drawnWidth) {
     final factor = widget.decodeFactor;
-    return factor == null ? null : (drawnWidth * elementScale * factor).round();
+    if (factor == null) return null;
+    final screenBound = _geometry.canvasSize.width * factor;
+    return math.min(drawnWidth * factor, screenBound).round().clamp(1, 10000);
   }
 
   void _snap(SnapGuides g) => _guides.value = g;
@@ -128,11 +136,11 @@ class _DesignLayerState extends State<DesignLayer> {
       canDelete: canDelete,
       child: DeviceFrameWidget(
         frameStyle: device.frameStyle,
-        screenshotBytes: device.screenshotFor(_data.platform),
+        screenshotBytes: device.screenshotFor(widget.store),
         hasShadow: device.hasShadow,
-        platform: _data.platform,
+        platform: widget.store,
         scale: _geometry.scale,
-        decodeWidth: _decodeWidth(DeviceFrameWidget.bodyWidthFor(_geometry.scale), device.scale),
+        decodeWidth: _decodeWidth(DeviceFrameWidget.bodyWidthFor(_geometry.scale)),
         previewPlaceholder: !widget.isExporting,
         isExporting: widget.isExporting,
       ),
@@ -158,17 +166,15 @@ class _DesignLayerState extends State<DesignLayer> {
               ? [BoxShadow(color: Colors.black38, blurRadius: 40 * s, spreadRadius: 4 * s, offset: Offset(0, 18 * s))]
               : null,
         ),
-        child: Opacity(
-          opacity: image.opacity,
-          child: SizedBox(
-            width: width,
-            child: Image.memory(
-              image.imageBytes,
-              fit: BoxFit.contain,
-              cacheWidth: _decodeWidth(width, image.scale),
-              gaplessPlayback: true,
-              filterQuality: FilterQuality.medium,
-            ),
+        child: SizedBox(
+          width: width,
+          child: Image.memory(
+            image.imageBytes,
+            fit: BoxFit.contain,
+            opacity: image.opacity < 1.0 ? AlwaysStoppedAnimation<double>(image.opacity) : null,
+            cacheWidth: _decodeWidth(width),
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
           ),
         ),
       ),

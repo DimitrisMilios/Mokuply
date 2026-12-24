@@ -48,7 +48,8 @@ void main() {
                     child: DefaultTextStyle(
                       style: const TextStyle(decoration: TextDecoration.none),
                       child: CanvasMockupWidget(
-                        data: screens[i].copyWith(platform: target),
+                        data: screens[i],
+                        store: target,
                         canvasSize: size,
                         isExporting: true,
                       ),

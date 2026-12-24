@@ -41,6 +41,7 @@ void main() {
           home: Scaffold(
             body: CanvasMockupWidget(
               data: screen,
+              store: StoreTarget.appStore,
               canvasSize: const Size(300, 620),
               isExporting: false,
             ),
@@ -87,6 +88,7 @@ void main() {
           home: Scaffold(
             body: CanvasMockupWidget(
               data: screen,
+              store: StoreTarget.appStore,
               canvasSize: const Size(300, 620),
               isExporting: true,
             ),
@@ -135,6 +137,7 @@ void main() {
           home: Scaffold(
             body: CanvasMockupWidget(
               data: screen,
+              store: StoreTarget.googlePlay,
               canvasSize: const Size(300, 620),
               isExporting: false,
             ),
@@ -149,6 +152,7 @@ void main() {
           home: Scaffold(
             body: CanvasMockupWidget(
               data: screen,
+              store: StoreTarget.googlePlay,
               canvasSize: const Size(300, 620),
               isExporting: true,
             ),

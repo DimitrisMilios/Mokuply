@@ -4,7 +4,9 @@ import 'core/constants/app_links.dart';
 import 'core/motion/clay_motion.dart';
 import 'core/theme/app_theme.dart';
 import 'services/link_opener.dart';
+import 'viewmodels/app_navigation_viewmodel.dart';
 import 'viewmodels/editor/editor_viewmodel.dart';
+import 'viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'viewmodels/library_viewmodel.dart';
 import 'viewmodels/motion_preferences_viewmodel.dart';
 import 'views/editor_loader.dart';
@@ -27,7 +29,20 @@ class MockuplyApp extends StatelessWidget {
         Provider<ExternalLinkService>.value(value: linkService ?? const PlatformExternalLinkService()),
         ChangeNotifierProvider(create: (_) => MotionPreferencesViewModel()..load()),
         ChangeNotifierProvider(create: (_) => EditorViewModel()),
-        ChangeNotifierProvider(create: (ctx) => LibraryViewModel(editor: ctx.read<EditorViewModel>())..load()),
+        ChangeNotifierProvider(create: (_) => EditorWorkspaceViewModel()),
+        ChangeNotifierProvider(
+          create: (ctx) => LibraryViewModel(
+            editor: ctx.read<EditorViewModel>(),
+            workspace: ctx.read<EditorWorkspaceViewModel>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => AppNavigationViewModel(
+            editor: ctx.read<EditorViewModel>(),
+            workspace: ctx.read<EditorWorkspaceViewModel>(),
+            library: ctx.read<LibraryViewModel>(),
+          )..initialize(),
+        ),
       ],
       child: MaterialApp(
         title: 'Mockuply — Free App Mockup Generator',
@@ -59,7 +74,7 @@ class _AppRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isHome = context.select<EditorViewModel, bool>((vm) => vm.isHomeScreen);
+    final isHome = context.select<AppNavigationViewModel, bool>((vm) => vm.isHomeScreen);
     return isHome ? const HomeView() : const EditorLoader();
   }
 }
