@@ -3,7 +3,7 @@ import '../../core/constants/store_specs.dart';
 import '../../core/layout/layout_anchors.dart';
 import '../../models/canvas_device_item.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// Airy light-blue set: a big blue keyword over a dark navy second line,
@@ -17,7 +17,7 @@ ProjectTemplate teamOrganizeTemplate() {
     description: 'Airy light-blue set with big blue keywords, a two-phone angled hero and upright phones after it.',
     previewGradient: _TeamScreen.background,
     previewImage: 'assets/template_previews/team_organize.webp',
-    platform: TargetPlatformType.appStore,
+    platform: StoreTarget.appStore,
     initialScreenshots: [
       // 1. Left-aligned headline; the first tilted phone, with the second
       //    phone's corner entering from the right edge on top of it.
@@ -108,7 +108,7 @@ class _TeamScreen {
 
   /// Screen 1 aligns both lines left at [textLeft]; the other screens centre
   /// them (no width needed).
-  static TemplateData build({
+  static MockupScreen build({
     String title = '',
     String subtitle = '',
     double? titleWidth,
@@ -117,7 +117,7 @@ class _TeamScreen {
   }) {
     final left = titleWidth != null;
     final subtitleAnchor = LayoutAnchors.forMode(LayoutMode.titleTopDeviceBottom).subtitle;
-    return TemplateData(
+    return MockupScreen(
       titleText: title,
       subtitleText: subtitle,
       titleFont: font,

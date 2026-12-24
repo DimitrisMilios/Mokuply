@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../viewmodels/library_viewmodel.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'hero_render.dart';
 
@@ -105,7 +105,7 @@ class _HeroCopy extends StatelessWidget {
               icon: Icons.arrow_forward_rounded,
               size: ClayButtonSize.large,
               ripple: true,
-              onPressed: () => context.read<LibraryViewModel>().startNewProject(),
+              onPressed: () => context.read<AppNavigationViewModel>().startNewProject(),
             ),
             ClayButton.text(
               label: 'Browse templates',

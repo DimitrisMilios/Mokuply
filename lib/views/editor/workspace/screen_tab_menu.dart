@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 
 enum ScreenTabAction { rename, duplicate, applyStyle, moveLeft, moveRight, delete }
@@ -52,17 +53,34 @@ Future<ScreenTabAction?> showScreenTabMenu({
 
 /// Runs the menu actions that are plain view-model calls. Rename and delete
 /// are animated by the tab and strip, so they are handled there.
-void runScreenTabAction(BuildContext context, EditorViewModel vm, ScreenTabAction action, int index) {
+void runScreenTabAction(
+  BuildContext context,
+  EditorViewModel editor,
+  EditorWorkspaceViewModel workspace,
+  ScreenTabAction action,
+  int index,
+) {
   switch (action) {
     case ScreenTabAction.duplicate:
-      vm.duplicateScreenshot(index);
+      final newIdx = editor.duplicateScreen(index);
+      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
     case ScreenTabAction.applyStyle:
-      vm.applyStyleToAllScreens(index);
-      ClayToast.show(context, 'Applied the style of ${vm.screenNameAt(index)} to all screens');
+      editor.applyStyleToAllScreens(index);
+      ClayToast.show(context, 'Applied the style of ${editor.screenNameAt(index)} to all screens');
     case ScreenTabAction.moveLeft:
-      vm.moveScreenshot(index, index - 1);
+      editor.moveScreen(index, index - 1);
+      if (workspace.selectedIndex == index) {
+        workspace.selectScreen(index - 1, maxCount: editor.screensCount);
+      } else if (workspace.selectedIndex == index - 1) {
+        workspace.selectScreen(index, maxCount: editor.screensCount);
+      }
     case ScreenTabAction.moveRight:
-      vm.moveScreenshot(index, index + 1);
+      editor.moveScreen(index, index + 1);
+      if (workspace.selectedIndex == index) {
+        workspace.selectScreen(index + 1, maxCount: editor.screensCount);
+      } else if (workspace.selectedIndex == index + 1) {
+        workspace.selectScreen(index, maxCount: editor.screensCount);
+      }
     case ScreenTabAction.rename || ScreenTabAction.delete:
       break;
   }

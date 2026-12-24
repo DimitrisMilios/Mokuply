@@ -32,6 +32,8 @@ export async function getOrStartBridgeServer(preferredPort: number = 4004): Prom
       // Lets an https page (the hosted app) read this loopback server under
       // Chrome's Private Network Access preflight.
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
+      // Lets the hosted app fetch this server under COEP: credentialless.
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
       if (req.method === 'OPTIONS') {
         res.writeHead(204);

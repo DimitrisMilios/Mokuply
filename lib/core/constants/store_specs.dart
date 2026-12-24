@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// Every screen is authored once in [DesignSpace] coordinates; a target only
 /// decides the output pixel size (and which realistic phone chassis is drawn).
-enum TargetPlatformType {
+enum StoreTarget {
   appStore('Apple App Store', 'App Store', 'iPhone 16 Pro Max', 'iPhone', 1320, 2868),
   googlePlay('Google Play Store', 'Google Play', 'Galaxy S26 Ultra', 'Android', 1320, 2868);
 
@@ -15,7 +15,7 @@ enum TargetPlatformType {
   final double targetWidth;
   final double targetHeight;
 
-  const TargetPlatformType(
+  const StoreTarget(
     this.platformName,
     this.shortName,
     this.deviceName,
@@ -30,12 +30,12 @@ enum TargetPlatformType {
 
   String get dimensionsLabel => '${targetWidth.toInt()}×${targetHeight.toInt()}';
 
-  String get exportFolderName => this == TargetPlatformType.appStore
+  String get exportFolderName => this == StoreTarget.appStore
       ? 'Apple_App_Store_${targetWidth.toInt()}x${targetHeight.toInt()}'
       : 'Google_Play_Store_${targetWidth.toInt()}x${targetHeight.toInt()}';
 
-  TargetPlatformType get other =>
-      this == TargetPlatformType.appStore ? TargetPlatformType.googlePlay : TargetPlatformType.appStore;
+  StoreTarget get other =>
+      this == StoreTarget.appStore ? StoreTarget.googlePlay : StoreTarget.appStore;
 }
 
 /// The single, store-independent coordinate system every screen is designed in.
@@ -104,7 +104,7 @@ enum DeviceFrameStyle {
   const DeviceFrameStyle(this.label, this.description);
 
   /// Human label for the current preview store (e.g. "iPhone 16 Pro Max").
-  String labelFor(TargetPlatformType platform) => this == DeviceFrameStyle.realistic ? platform.deviceName : label;
+  String labelFor(StoreTarget platform) => this == DeviceFrameStyle.realistic ? platform.deviceName : label;
 
   /// Parses a serialized style. Accepts the enum identifier, the legacy
   /// per-device identifiers, and the display labels older drafts stored.

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../models/element_kind.dart';
-import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../models/mockup_screen.dart';
+import '../../../models/screen_element_edits.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../panels/frame_inspector.dart';
 import '../panels/image_inspector.dart';
 import '../panels/screen_inspector.dart';
@@ -29,20 +31,26 @@ class InspectorFocus {
     required this.ordinal,
   });
 
-  factory InspectorFocus.of(EditorViewModel vm) {
-    final id = vm.selectedElementId;
-    final int ordinal = switch (ElementKind.of(id)) {
-      ElementKind.device => vm.devices.indexWhere((d) => d.id == id) + 1,
-      ElementKind.image => vm.customImageItems.indexWhere((i) => i.id == id) + 1,
-      ElementKind.text => vm.elementExists(id!) ? 1 : 0,
+  factory InspectorFocus.of({
+    required MockupScreen screen,
+    required int screenIndex,
+    required int screenCount,
+    required String? elementId,
+    required ScreenInspectorSection section,
+  }) {
+    final int ordinal = switch (ElementKind.of(elementId)) {
+      ElementKind.device => screen.effectiveDevices.indexWhere((d) => d.id == elementId) + 1,
+      ElementKind.image => screen.customImageItems.indexWhere((i) => i.id == elementId) + 1,
+      ElementKind.text => screen.hasElement(elementId!) ? 1 : 0,
       _ => 1,
     };
+    final rawName = screen.name.trim();
     return InspectorFocus(
-      screenIndex: vm.selectedIndex,
-      screenName: vm.screenNameAt(vm.selectedIndex),
-      screenCount: vm.screenshotsCount,
-      elementId: id,
-      section: vm.screenSection,
+      screenIndex: screenIndex,
+      screenName: rawName.isEmpty ? 'Screen ${screenIndex + 1}' : rawName,
+      screenCount: screenCount,
+      elementId: elementId,
+      section: section,
       ordinal: ordinal,
     );
   }

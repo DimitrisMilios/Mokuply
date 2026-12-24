@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/store_specs.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../viewmodels/export_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import '../../../widgets/shared/brand_logo.dart';
+import '../../../widgets/shared/instant_motion_toggle_button.dart';
 import '../export/export_modal_dialog.dart';
 import '../templates/template_builder_dialog.dart';
 
@@ -20,7 +23,13 @@ class EditorNavbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.read<EditorViewModel>();
+    final editor = context.read<EditorViewModel>();
+    final workspace = context.read<EditorWorkspaceViewModel>();
+    final nav = context.read<AppNavigationViewModel>();
+    void resetAll() {
+      editor.resetToDefaults();
+      workspace.resetForProject();
+    }
     return ClayPanel(
       height: AppDimensions.navbarHeight,
       radius: AppDimensions.radiusClayXl,
@@ -29,7 +38,7 @@ class EditorNavbar extends StatelessWidget {
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
           final bool wide = width >= 1280;
-          final bool medium = width >= 940;
+          final bool medium = width >= 980;
 
           return Row(
             children: [
@@ -39,23 +48,25 @@ class EditorNavbar extends StatelessWidget {
                 size: 40,
                 iconSize: 20,
                 iconColor: AppColors.primary,
-                onPressed: vm.goBackToHome,
+                onPressed: nav.goBackToHome,
               ),
               const SizedBox(width: AppDimensions.spacingMd),
               const BrandLogo(size: 36, radius: AppDimensions.radiusMd),
               if (width >= 700) ...[const SizedBox(width: AppDimensions.spacingMd), const _Wordmark()],
               const Spacer(),
               _StoreSwitch(wide: wide, medium: medium),
-              SizedBox(width: medium ? AppDimensions.spacingLg : AppDimensions.spacingSm),
+              SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
+              const InstantMotionToggleButton(size: 38),
+              SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
               if (wide)
-                ClayButton.text(label: 'Reset set', icon: Icons.refresh_rounded, onPressed: vm.resetToDefaults)
+                ClayButton.text(label: 'Reset project', icon: Icons.refresh_rounded, onPressed: resetAll)
               else
                 ClayIconButton(
                   icon: Icons.refresh_rounded,
-                  tooltip: 'Reset set',
+                  tooltip: 'Reset project',
                   flat: true,
                   iconColor: AppColors.textSecondary,
-                  onPressed: vm.resetToDefaults,
+                  onPressed: resetAll,
                 ),
               SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
               if (medium)
@@ -108,11 +119,11 @@ class _StoreSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final platform = context.select<EditorViewModel, TargetPlatformType>((vm) => vm.platform);
+    final store = context.select<EditorWorkspaceViewModel, StoreTarget>((ws) => ws.activeStore);
     return Tooltip(
       message:
           'Active store: uploads and single-store downloads target it.\n'
-          'Both stores are shown as rows on the canvas and always exported.',
+          'Toggle "Both" on the left rail to preview both stores together.',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -125,23 +136,23 @@ class _StoreSwitch extends StatelessWidget {
             ),
             const SizedBox(width: AppDimensions.spacingMd),
           ],
-          ClaySegmented<TargetPlatformType>(
-            selected: platform,
-            onChanged: context.read<EditorViewModel>().setPlatform,
+          ClaySegmented<StoreTarget>(
+            selected: store,
+            onChanged: context.read<EditorWorkspaceViewModel>().setActiveStore,
             puckColor: AppColors.primary,
             height: 40,
             segments: [
               ClaySegment(
-                value: TargetPlatformType.appStore,
+                value: StoreTarget.appStore,
                 icon: Icons.apple,
                 label: medium ? 'App Store' : null,
-                tooltip: 'App Store (${TargetPlatformType.appStore.dimensionsLabel})',
+                tooltip: 'App Store (${StoreTarget.appStore.dimensionsLabel})',
               ),
               ClaySegment(
-                value: TargetPlatformType.googlePlay,
+                value: StoreTarget.googlePlay,
                 icon: Icons.android,
                 label: medium ? 'Google Play' : null,
-                tooltip: 'Google Play (${TargetPlatformType.googlePlay.dimensionsLabel})',
+                tooltip: 'Google Play (${StoreTarget.googlePlay.dimensionsLabel})',
               ),
             ],
           ),
@@ -159,7 +170,7 @@ class _DownloadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.select<EditorViewModel, int>((vm) => vm.screenshotsCount);
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
     final export = context.watch<ExportViewModel>();
     final exporting = export.isExporting;
     final progress = '${export.progressIndex}/${export.totalSteps}';

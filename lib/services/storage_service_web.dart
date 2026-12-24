@@ -1,13 +1,12 @@
 import 'dart:async';
-// ignore: avoid_web_libraries_in_flutter, deprecated_member_use
-import 'dart:html' as html;
 import 'dart:js_interop';
 import 'package:flutter/foundation.dart';
+import 'package:web/web.dart' as web;
 
 class PlatformStorage {
   static Future<void> setString(String key, String value) async {
     try {
-      html.window.localStorage[key] = value;
+      web.window.localStorage.setItem(key, value);
     } catch (e) {
       debugPrint('localStorage set error: $e');
     }
@@ -15,7 +14,7 @@ class PlatformStorage {
 
   static Future<String?> getString(String key) async {
     try {
-      return html.window.localStorage[key];
+      return web.window.localStorage.getItem(key);
     } catch (e) {
       debugPrint('localStorage get error: $e');
       return null;
@@ -24,7 +23,7 @@ class PlatformStorage {
 
   static Future<void> remove(String key) async {
     try {
-      html.window.localStorage.remove(key);
+      web.window.localStorage.removeItem(key);
     } catch (e) {
       debugPrint('localStorage remove error: $e');
     }
@@ -37,23 +36,23 @@ class PlatformStorage {
 
   static const String _dbName = 'mokuply';
   static const String _store = 'files';
-  static Future<_IdbDatabase>? _db;
+  static Future<web.IDBDatabase>? _db;
 
-  static Future<_IdbDatabase> _open() {
+  static Future<web.IDBDatabase> _open() {
     return _db ??= () async {
-      final request = _indexedDB.open(_dbName, 1);
-      request.onupgradeneeded = ((JSAny _) {
-        final db = request.result as _IdbDatabase;
+      final request = web.window.indexedDB.open(_dbName, 1);
+      request.onupgradeneeded = ((web.Event _) {
+        final db = request.result as web.IDBDatabase;
         if (!db.objectStoreNames.contains(_store)) db.createObjectStore(_store);
       }).toJS;
-      return await _result(request) as _IdbDatabase;
+      return await _result(request) as web.IDBDatabase;
     }();
   }
 
   static Future<void> setBytes(String key, Uint8List value) async {
     try {
-      final tx = (await _open()).transaction(_store, 'readwrite');
-      tx.objectStore(_store).put(value.toJS, key);
+      final tx = (await _open()).transaction(_store.toJS, 'readwrite');
+      tx.objectStore(_store).put(value.toJS, key.toJS);
       await _completed(tx);
     } catch (e) {
       debugPrint('IndexedDB set error: $e');
@@ -62,8 +61,8 @@ class PlatformStorage {
 
   static Future<Uint8List?> getBytes(String key) async {
     try {
-      final tx = (await _open()).transaction(_store, 'readonly');
-      final value = await _result(tx.objectStore(_store).get(key));
+      final tx = (await _open()).transaction(_store.toJS, 'readonly');
+      final value = await _result(tx.objectStore(_store).get(key.toJS));
       return value != null && value.isA<JSUint8Array>() ? (value as JSUint8Array).toDart : null;
     } catch (e) {
       debugPrint('IndexedDB get error: $e');
@@ -73,69 +72,28 @@ class PlatformStorage {
 
   static Future<void> removeBytes(String key) async {
     try {
-      final tx = (await _open()).transaction(_store, 'readwrite');
-      tx.objectStore(_store).delete(key);
+      final tx = (await _open()).transaction(_store.toJS, 'readwrite');
+      tx.objectStore(_store).delete(key.toJS);
       await _completed(tx);
     } catch (e) {
       debugPrint('IndexedDB remove error: $e');
     }
   }
 
-  static Future<JSAny?> _result(_IdbRequest request) {
+  static Future<JSAny?> _result(web.IDBRequest request) {
     final done = Completer<JSAny?>();
-    request.onsuccess = ((JSAny _) => done.complete(request.result)).toJS;
-    request.onerror = ((JSAny _) => done.completeError(StateError('${request.error}'))).toJS;
+    request.onsuccess = ((web.Event _) => done.complete(request.result)).toJS;
+    request.onerror = ((web.Event _) => done.completeError(StateError('${request.error}'))).toJS;
     return done.future;
   }
 
-  static Future<void> _completed(_IdbTransaction tx) {
+  static Future<void> _completed(web.IDBTransaction tx) {
     final done = Completer<void>();
-    tx.oncomplete = ((JSAny _) => done.complete()).toJS;
-    tx.onerror = ((JSAny _) => done.completeError(StateError('${tx.error}'))).toJS;
-    tx.onabort = ((JSAny _) {
+    tx.oncomplete = ((web.Event _) => done.complete()).toJS;
+    tx.onerror = ((web.Event _) => done.completeError(StateError('${tx.error}'))).toJS;
+    tx.onabort = ((web.Event _) {
       if (!done.isCompleted) done.completeError(StateError('IndexedDB transaction aborted'));
     }).toJS;
     return done.future;
   }
-}
-
-// The few IndexedDB calls used above.
-
-@JS('indexedDB')
-external _IdbFactory get _indexedDB;
-
-extension type _IdbFactory._(JSObject _) implements JSObject {
-  external _IdbRequest open(String name, int version);
-}
-
-extension type _IdbRequest._(JSObject _) implements JSObject {
-  external JSAny? get result;
-  external JSAny? get error;
-  external set onsuccess(JSFunction? handler);
-  external set onerror(JSFunction? handler);
-  external set onupgradeneeded(JSFunction? handler);
-}
-
-extension type _IdbDatabase._(JSObject _) implements JSObject {
-  external _DomStringList get objectStoreNames;
-  external JSObject createObjectStore(String name);
-  external _IdbTransaction transaction(String storeName, String mode);
-}
-
-extension type _DomStringList._(JSObject _) implements JSObject {
-  external bool contains(String value);
-}
-
-extension type _IdbTransaction._(JSObject _) implements JSObject {
-  external JSAny? get error;
-  external _IdbObjectStore objectStore(String name);
-  external set oncomplete(JSFunction? handler);
-  external set onerror(JSFunction? handler);
-  external set onabort(JSFunction? handler);
-}
-
-extension type _IdbObjectStore._(JSObject _) implements JSObject {
-  external _IdbRequest put(JSAny? value, String key);
-  external _IdbRequest get(String key);
-  external _IdbRequest delete(String key);
 }

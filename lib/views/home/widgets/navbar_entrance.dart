@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/clay/clay.dart';
 
-/// Slides the navbar down 16 px and fades it in with the gentle spring.
+/// Slides the navbar down crisply and fades it in via [FadeTransition]
+/// (0 ms in Instant motion).
 class NavbarEntrance extends StatefulWidget {
   final Widget child;
 
@@ -13,12 +14,14 @@ class NavbarEntrance extends StatefulWidget {
 
 class _NavbarEntranceState extends State<NavbarEntrance> with SingleTickerProviderStateMixin {
   late final AnimationController _c;
+  late final Animation<double> _curved;
   bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    _c = AnimationController.unbounded(vsync: this, value: 0);
+    _c = AnimationController(vsync: this, value: 0);
+    _curved = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
   }
 
   @override
@@ -27,11 +30,7 @@ class _NavbarEntranceState extends State<NavbarEntrance> with SingleTickerProvid
     if (_started) return;
     _started = true;
     final motion = ClayMotion.of(context);
-    if (!motion.enabled) {
-      _c.value = 1;
-      return;
-    }
-    _c.springTo(1, spring: motion.gentle);
+    _c.motionTo(1, duration: motion.panel, curve: motion.curve);
   }
 
   @override
@@ -42,16 +41,12 @@ class _NavbarEntranceState extends State<NavbarEntrance> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _c.value;
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(offset: Offset(0, -16 * (1 - t)), child: child),
-        );
-      },
+    return FadeTransition(
+      opacity: _curved,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, -0.15), end: Offset.zero).animate(_curved),
+        child: widget.child,
+      ),
     );
   }
 }

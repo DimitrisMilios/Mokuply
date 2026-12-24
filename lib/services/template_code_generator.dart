@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/store_specs.dart';
-import '../models/template_data.dart';
+import '../models/mockup_screen.dart';
 
 /// Dart source for a built-in template that reproduces the open project,
 /// for contributors who want to ship it with the app.
@@ -16,8 +16,8 @@ class TemplateCodeGenerator {
     required String title,
     required String category,
     required String description,
-    required TargetPlatformType platform,
-    required List<TemplateData> screenshots,
+    required StoreTarget platform,
+    required List<MockupScreen> screens,
   }) {
     final methodName = title.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
     final safeMethodName = methodName.isEmpty
@@ -34,13 +34,13 @@ class TemplateCodeGenerator {
     buffer.writeln("      category: '$category',");
     buffer.writeln("      description: '$description',");
     buffer.writeln('      previewGradient: const [Color(0xFFEFF6FF), Color(0xFFDBEAFE), Color(0xFF3B82F6)],');
-    buffer.writeln('      platform: TargetPlatformType.${platform.name},');
+    buffer.writeln('      platform: StoreTarget.${platform.name},');
     buffer.writeln('      initialScreenshots: [');
 
-    for (int i = 0; i < screenshots.length; i++) {
-      final s = screenshots[i];
-      buffer.writeln('        // Screenshot ${i + 1}');
-      buffer.writeln('        const TemplateData(');
+    for (int i = 0; i < screens.length; i++) {
+      final s = screens[i];
+      buffer.writeln('        // Screen ${i + 1}');
+      buffer.writeln('        const MockupScreen(');
       buffer.writeln("          titleText: '${s.titleText.replaceAll("'", r"\'")}',");
       buffer.writeln("          subtitleText: '${s.subtitleText.replaceAll("'", r"\'")}',");
       buffer.writeln("          titleFont: '${s.titleFont}',");

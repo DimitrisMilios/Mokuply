@@ -7,8 +7,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'desktop_saver.dart';
 // Browser download is only compiled in on the web; the stub keeps VM builds
-// (desktop and `flutter test`) free of dart:html.
-import 'web_downloader_stub.dart' if (dart.library.html) 'web_downloader_web.dart';
+// (desktop and `flutter test`) free of browser APIs.
+import 'web_downloader_stub.dart' if (dart.library.js_interop) 'web_downloader_web.dart';
+
+/// Injectable interface for saving or downloading generated files.
+abstract interface class DownloadService {
+  Uint8List createZip(Map<String, Uint8List> files);
+
+  Future<void> download({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  });
+}
+
+/// Default [DownloadService] backed by browser download on web and
+/// [DesktopSaver] on desktop platforms.
+class PlatformDownloadService implements DownloadService {
+  const PlatformDownloadService();
+
+  @override
+  Uint8List createZip(Map<String, Uint8List> files) =>
+      ExportService.createZipArchive(files);
+
+  @override
+  Future<void> download({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) =>
+      ExportService.downloadFileWeb(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+}
 
 class ExportService {
   /// Renders a widget at exact [targetSize] using the live Flutter binding

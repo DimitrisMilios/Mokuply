@@ -12,7 +12,7 @@ class CanvasViewportController {
   static const double maxZoom = 4.0;
 
   CanvasViewportController({required TickerProvider vsync})
-    : _fitAnim = AnimationController.unbounded(vsync: vsync, value: 0) {
+    : _fitAnim = AnimationController(vsync: vsync, value: 0) {
     transformation.addListener(_onTransformChanged);
     _fitAnim.addListener(_onFitTick);
   }
@@ -50,7 +50,7 @@ class CanvasViewportController {
   /// instantly when [motion] is null (the very first fit).
   void fit(Size content, Rect region, {ClayMotion? motion}) {
     final target = fitMatrix(content, region);
-    if (motion == null) {
+    if (motion == null || motion.instant) {
       _fitAnim.stop();
       transformation.value = target;
       return;
@@ -58,9 +58,8 @@ class CanvasViewportController {
     _fitFrom = transformation.value.clone();
     _fitTo = target;
     _fitAnim.value = 0;
-    _fitAnim.springTo(1, spring: motion.gentle, velocity: 0).then((_) {
+    _fitAnim.motionTo(1, duration: motion.panel, curve: motion.curve).then((_) {
       if (_fitTo != target) return;
-      // Land exactly on the target; the spring stops within its tolerance.
       _lastFitValue = target;
       transformation.value = target;
       _fitFrom = null;

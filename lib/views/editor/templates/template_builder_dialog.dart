@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../services/template_code_generator.dart';
-import '../../../viewmodels/editor/editor_viewmodel.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'template_dialog_parts.dart';
@@ -25,6 +23,7 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
   final TextEditingController _title = TextEditingController(text: 'My Custom Template');
   final TextEditingController _category = TextEditingController(text: 'Productivity');
   final TextEditingController _description = TextEditingController(text: 'Custom crafted mockup showcase template.');
+  late final Listenable _fieldsListenable = Listenable.merge([_title, _category, _description]);
   bool _copied = false;
   bool _savedToGallery = false;
 
@@ -42,13 +41,10 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
   String get _descriptionText => _or(_description, 'User-created template');
 
   String _snippet() {
-    final vm = context.read<EditorViewModel>();
-    return TemplateCodeGenerator.generate(
-      title: _title.text.trim(),
-      category: _category.text.trim(),
-      description: _description.text.trim(),
-      platform: vm.platform,
-      screenshots: vm.screenshots,
+    return context.read<LibraryViewModel>().generateTemplateSnippet(
+      title: _title.text,
+      category: _category.text,
+      description: _description.text,
     );
   }
 
@@ -117,7 +113,7 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
           const SizedBox(height: 20),
           // The snippet follows the fields as they are typed.
           ListenableBuilder(
-            listenable: Listenable.merge([_title, _category, _description]),
+            listenable: _fieldsListenable,
             builder: (context, _) => DartSnippetWell(code: _snippet()),
           ),
           const SizedBox(height: 24),

@@ -17,7 +17,7 @@ class DeviceFrameWidget extends StatelessWidget {
   final DeviceFrameStyle frameStyle;
   final Uint8List? screenshotBytes;
   final bool hasShadow;
-  final TargetPlatformType platform;
+  final StoreTarget platform;
   final double scale;
 
   /// Pixel width to decode the screenshot at. Previews pass a size close to
@@ -30,6 +30,11 @@ class DeviceFrameWidget extends StatelessWidget {
   /// passes) keeps the placeholder's exported pixels exactly as before.
   final bool previewPlaceholder;
 
+  /// True when capturing a Store PNG export (ADR-0001): renders full-quality
+  /// dual chassis shadows, side-button drop shadows, and camera cutout shadow.
+  /// False (live editor preview) uses a single lightweight shadow.
+  final bool isExporting;
+
   const DeviceFrameWidget({
     super.key,
     required this.frameStyle,
@@ -39,6 +44,7 @@ class DeviceFrameWidget extends StatelessWidget {
     required this.scale,
     this.decodeWidth,
     this.previewPlaceholder = false,
+    this.isExporting = false,
   });
 
   /// Phone body width in design pixels (before [scale]).
@@ -81,11 +87,12 @@ class DeviceFrameWidget extends StatelessWidget {
     switch (frameStyle) {
       case DeviceFrameStyle.realistic:
         body = RealisticPhoneFrame(
-          skin: platform == TargetPlatformType.appStore ? PhoneSkin.iphone16ProMax : PhoneSkin.galaxyS26Ultra,
+          skin: platform == StoreTarget.appStore ? PhoneSkin.iphone16ProMax : PhoneSkin.galaxyS26Ultra,
           deviceWidth: deviceWidth,
           deviceHeight: deviceHeight,
           scale: scale,
           hasShadow: hasShadow,
+          isExporting: isExporting,
           screenshotWidget: screenshotWidget,
         );
         break;

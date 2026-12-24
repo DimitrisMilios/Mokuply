@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/store_specs.dart';
+import '../../../models/mockup_screen.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
-import 'background_panel.dart';
+import 'backdrop_panel.dart';
 
 /// Shown when nothing on the canvas is selected: layout presets, background,
 /// and screen-level actions. (Layers are listed above, in the inspector.)
@@ -13,67 +15,87 @@ class ScreenInspector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (index, count, section, layout) =
-        context.select<EditorViewModel, (int, int, ScreenInspectorSection, LayoutMode)>(
-      (vm) => (vm.selectedIndex, vm.screenshotsCount, vm.screenSection, vm.layoutMode),
+    final (index, section) = context.select<EditorWorkspaceViewModel, (int, ScreenInspectorSection)>(
+      (ws) => (ws.selectedIndex, ws.screenSection),
     );
-    final vm = context.read<EditorViewModel>();
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
+    final editor = context.read<EditorViewModel>();
+    final workspace = context.read<EditorWorkspaceViewModel>();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Screen actions
-        Row(
+    return ValueListenableBuilder<MockupScreen>(
+      valueListenable: editor.screenListenable(index),
+      builder: (context, screen, _) {
+        final layout = screen.layoutMode;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: ClayButton.neutral(
-                label: 'Duplicate',
-                icon: Icons.copy_rounded,
-                size: ClayButtonSize.compact,
-                expand: true,
-                onPressed: () => vm.duplicateScreenshot(index),
-              ),
+            // Screen actions
+            Row(
+              children: [
+                Expanded(
+                  child: ClayButton.neutral(
+                    label: 'Duplicate',
+                    icon: Icons.copy_rounded,
+                    size: ClayButtonSize.compact,
+                    expand: true,
+                    onPressed: () {
+                      final newIdx = editor.duplicateScreen(index);
+                      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClayButton.neutral(
+                    label: 'Delete',
+                    icon: Icons.delete_outline_rounded,
+                    size: ClayButtonSize.compact,
+                    expand: true,
+                    textColor: AppColors.coralDeep,
+                    onPressed: count > 1
+                        ? () {
+                            final next = editor.removeScreen(index, currentSelectedIndex: index);
+                            if (next != index) {
+                              workspace.selectScreen(next, maxCount: editor.screensCount);
+                            } else {
+                              workspace.selectElement(null);
+                            }
+                          }
+                        : null,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ClayButton.neutral(
-                label: 'Delete',
-                icon: Icons.delete_outline_rounded,
-                size: ClayButtonSize.compact,
-                expand: true,
-                textColor: AppColors.coralDeep,
-                onPressed: count > 1 ? () => vm.removeScreenshot(index) : null,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-        // Section switch
-        ClaySegmented<ScreenInspectorSection>(
-          expand: true,
-          segments: const [
-            ClaySegment(
-              value: ScreenInspectorSection.layout,
-              label: 'Layout',
-              icon: Icons.dashboard_customize_rounded,
+            // Section switch
+            ClaySegmented<ScreenInspectorSection>(
+              expand: true,
+              segments: const [
+                ClaySegment(
+                  value: ScreenInspectorSection.layout,
+                  label: 'Layout',
+                  icon: Icons.dashboard_customize_rounded,
+                ),
+                ClaySegment(
+                  value: ScreenInspectorSection.backdrop,
+                  label: 'Backdrop',
+                  icon: Icons.palette_rounded,
+                ),
+              ],
+              selected: section,
+              onChanged: workspace.showScreenSection,
             ),
-            ClaySegment(
-              value: ScreenInspectorSection.background,
-              label: 'Backdrop',
-              icon: Icons.palette_rounded,
-            ),
-          ],
-          selected: section,
-          onChanged: vm.showScreenSection,
-        ),
-        const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-        switch (section) {
-          ScreenInspectorSection.layout => _LayoutSection(layout: layout, onChanged: vm.setLayoutMode),
-          ScreenInspectorSection.background => const BackgroundSection(),
-        },
-      ],
+            switch (section) {
+              ScreenInspectorSection.layout =>
+                _LayoutSection(layout: layout, onChanged: (mode) => editor.setLayoutMode(index, mode)),
+              ScreenInspectorSection.backdrop => const BackdropSection(),
+            },
+          ],
+        );
+      },
     );
   }
 }

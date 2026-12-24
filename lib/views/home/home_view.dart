@@ -57,8 +57,8 @@ class _HomeViewState extends State<HomeView> {
     }
     _scroll.animateTo(
       target,
-      duration: const Duration(milliseconds: 450),
-      curve: ClaySpringCurve.gentle,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -71,19 +71,35 @@ class _HomeViewState extends State<HomeView> {
           children: [
             // 1. Scrollable page content (passes underneath the floating navbar).
             Positioned.fill(
-              child: SingleChildScrollView(
+              child: CustomScrollView(
                 controller: _scroll,
-                padding: const EdgeInsets.only(top: _topPadding, left: 32, right: 32, bottom: 24),
-                child: Column(
-                  children: [
-                    const ClayStagger(index: 0, child: SavedDraftBanner()),
-                    ClayStagger(index: 1, child: HeroSection(onBrowseTemplates: _scrollToTemplates)),
-                    const SizedBox(height: 48),
-                    ClayStagger(index: 2, child: TemplateGallery(key: _gridKey)),
-                    const SizedBox(height: 60),
-                    const ClayStagger(index: 3, child: HomeFooter()),
-                  ],
-                ),
+                slivers: [
+                  const SliverPadding(
+                    padding: EdgeInsets.only(top: _topPadding, left: 32, right: 32),
+                    sliver: SliverToBoxAdapter(
+                      child: SavedDraftBanner(),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    sliver: SliverToBoxAdapter(
+                      child: HeroSection(onBrowseTemplates: _scrollToTemplates),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 48)),
+                  SliverToBoxAdapter(child: SizedBox(key: _gridKey)),
+                  const SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: 32),
+                    sliver: TemplateGallery(),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 60)),
+                  const SliverPadding(
+                    padding: EdgeInsets.only(left: 32, right: 32, bottom: 24),
+                    sliver: SliverToBoxAdapter(
+                      child: HomeFooter(),
+                    ),
+                  ),
+                ],
               ),
             ),
 

@@ -3,8 +3,8 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import '../../../widgets/clay/clay.dart';
 
 /// One slot of the strip (a tab or a card). A new slot grows in from width 0
-/// with a bounce; a leaving slot fades, shrinks to 0.9 and collapses so its
-/// neighbours close the gap gently.
+/// with crisp 140 ms ease-out motion (0 ms in Instant motion); a leaving slot
+/// collapses smoothly.
 class ScreenSlot extends StatefulWidget {
   final double width;
   final bool enter;
@@ -17,36 +17,49 @@ class ScreenSlot extends StatefulWidget {
   State<ScreenSlot> createState() => _ScreenSlotState();
 }
 
-class _ScreenSlotState extends State<ScreenSlot> {
-  static final Curve _stillCurve = ClaySpringCurve(
-    ClaySprings.still,
-    settleDuration: const Duration(milliseconds: 450),
-  );
-
+class _ScreenSlotState extends State<ScreenSlot> with SingleTickerProviderStateMixin {
   late bool _grown = !widget.enter;
+  late final AnimationController _opacity = AnimationController(
+    vsync: this,
+    value: (widget.enter || widget.leaving) ? 0.0 : 1.0,
+  );
 
   @override
   void initState() {
     super.initState();
     if (widget.enter) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _grown = true);
+        if (!mounted) return;
+        setState(() => _grown = true);
+        final motion = ClayMotion.of(context);
+        _opacity.motionTo(widget.leaving ? 0.0 : 1.0, duration: motion.panel, curve: motion.curve);
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(ScreenSlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.leaving != widget.leaving) {
+      final motion = ClayMotion.of(context);
+      final bool collapsed = widget.leaving || !_grown;
+      _opacity.motionTo(collapsed ? 0.0 : 1.0, duration: motion.panel, curve: motion.curve);
+    }
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final motion = ClayMotion.of(context);
     final bool collapsed = widget.leaving || !_grown;
-    final Curve sizeCurve = !motion.enabled
-        ? _stillCurve
-        : widget.leaving
-        ? ClaySpringCurve.gentle
-        : ClaySpringCurve.bouncy;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 450),
-      curve: sizeCurve,
+      duration: motion.panel,
+      curve: motion.curve,
       alignment: Alignment.centerLeft,
       child: SizedBox(
         width: collapsed ? 0 : widget.width,
@@ -55,16 +68,12 @@ class _ScreenSlotState extends State<ScreenSlot> {
           maxWidth: widget.width,
           fit: OverflowBoxFit.deferToChild,
           alignment: Alignment.centerLeft,
-          // Pure crossfade on the way out (and hidden on the width-0 frame a
-          // new slot starts on), so an eased curve is fine here.
-          child: AnimatedOpacity(
-            opacity: collapsed ? 0 : 1,
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOutCubic,
+          child: FadeTransition(
+            opacity: _opacity,
             child: AnimatedScale(
-              scale: widget.leaving ? 0.9 : 1,
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeOutCubic,
+              scale: widget.leaving ? 0.94 : 1,
+              duration: motion.panel,
+              curve: motion.curve,
               child: widget.child,
             ),
           ),
