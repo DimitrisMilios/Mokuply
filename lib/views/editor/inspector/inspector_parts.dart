@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../models/mockup_screen.dart';
+import '../../../models/screen_element_edits.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'inspector_target.dart';
 
@@ -110,7 +113,7 @@ class InspectorTargetRow extends StatelessWidget {
             radius: 10,
             flat: true,
             iconColor: AppColors.textMuted,
-            onPressed: () => context.read<EditorViewModel>().selectElement(null),
+            onPressed: () => context.read<EditorWorkspaceViewModel>().selectElement(null),
           ),
       ],
     );
@@ -130,8 +133,12 @@ class InspectorSafeBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = elementId;
     if (id == null) return child;
-    final exists = context.select<EditorViewModel, bool>((vm) => vm.elementExists(id));
-    return exists ? child : const SizedBox.shrink();
+    final screenIndex = context.select<EditorWorkspaceViewModel, int>((ws) => ws.selectedIndex);
+    final editor = context.read<EditorViewModel>();
+    return ValueListenableBuilder<MockupScreen>(
+      valueListenable: editor.screenListenable(screenIndex),
+      builder: (_, screen, _) => screen.hasElement(id) ? child : const SizedBox.shrink(),
+    );
   }
 }
 

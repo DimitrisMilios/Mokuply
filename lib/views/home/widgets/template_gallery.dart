@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../models/project_template.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'empty_gallery.dart';
@@ -16,7 +17,10 @@ class TemplateGallery extends StatelessWidget {
   Future<void> _import(BuildContext context) async {
     try {
       final imported = await context.read<LibraryViewModel>().importTemplateFile();
-      if (imported != null && context.mounted) ClayToast.show(context, 'Loaded "${imported.title}".');
+      if (imported != null && context.mounted) {
+        context.read<AppNavigationViewModel>().openTemplate(imported);
+        ClayToast.show(context, 'Loaded "${imported.title}".');
+      }
     } on FormatException catch (e) {
       debugPrint('TemplateGallery import error: $e');
       if (context.mounted) ClayToast.show(context, 'That file could not be read as a template.', error: true);

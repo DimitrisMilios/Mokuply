@@ -103,5 +103,6 @@ void main() {
     capture.pending[2].complete(Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 3]));
     await future;
     await tester.pump();
+    editor.dispose();
   });
 }

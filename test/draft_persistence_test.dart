@@ -124,7 +124,7 @@ void main() {
     expect(loaded.single.devices.single.iosScreenshotBytes, equals(iosPng));
   });
 
-  test('EditorViewModel triggers DraftAutosaver on setPlatform and resetToDefaults', () async {
+  test('EditorViewModel triggers DraftAutosaver on edits and resetToDefaults', () async {
     final repo = _FakeStorageRepository();
     final autosaver = DraftAutosaver(
       delay: const Duration(milliseconds: 10),
@@ -133,11 +133,11 @@ void main() {
     final vm = EditorViewModel(autosaver: autosaver);
     addTearDown(vm.dispose);
 
-    vm.setPlatform(StoreTarget.googlePlay);
+    vm.setTitleText(0, 'Autosaved Title');
     await autosaver.flush();
     var loaded = await repo.loadActiveDraft();
     expect(loaded, isNotNull);
-    expect(loaded!.every((s) => s.platform == StoreTarget.googlePlay), isTrue);
+    expect(loaded!.first.titleText, 'Autosaved Title');
 
     vm.resetToDefaults();
     await autosaver.flush();

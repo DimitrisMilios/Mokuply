@@ -1,71 +1,78 @@
 part of 'editor_viewmodel.dart';
 
-/// Adding, naming, ordering and removing the screens of the project.
-mixin _ScreenManagement on _EditorState, _Selection {
-  /// Display name of screen [index] (falls back to its number).
+/// Adding, naming, ordering and removing the Screens of the Project.
+mixin _ScreenManagement on _EditorState {
+  /// Display name of Screen [index] (falls back to its number).
   String screenNameAt(int index) {
+    if (!_validIndex(index)) return '';
     final name = _screens[index].name.trim();
     return name.isEmpty ? 'Screen ${index + 1}' : name;
   }
 
-  /// Appends a screen that inherits the look of the active one, with
-  /// placeholder words and no screenshots, and selects it.
-  void addScreenshot() {
-    _screens.add(data.asNewScreen());
-    _selectScreenSilently(_screens.length - 1);
-    _changed();
+  /// Appends a Screen that inherits the look of [sourceIndex], with
+  /// placeholder words and no screenshots, and returns its index.
+  int addScreenshot({int sourceIndex = 0}) {
+    final safeSource = sourceIndex.clamp(0, _screens.length - 1);
+    _screens.add(_screens[safeSource].asNewScreen());
+    _syncNotifiers();
+    _structureChanged();
+    return _screens.length - 1;
   }
 
-  void removeScreenshot(int index) {
-    if (_screens.length <= 1 || index < 0 || index >= _screens.length) return;
+  /// Removes Screen [index] (keeping at least one) and returns the clamped
+  /// index that callers should select.
+  int removeScreenshot(int index, {int currentSelectedIndex = 0}) {
+    if (_screens.length <= 1 || !_validIndex(index)) return currentSelectedIndex.clamp(0, _screens.length - 1);
     _screens.removeAt(index);
-    _selectScreenSilently(_selectedIndex.clamp(0, _screens.length - 1));
-    _changed();
+    _syncNotifiers();
+    _structureChanged();
+    return currentSelectedIndex.clamp(0, _screens.length - 1);
   }
 
-  /// Inserts a copy of screen [index] after it and selects the copy.
-  void duplicateScreenshot(int index) {
-    if (index < 0 || index >= _screens.length) return;
+  /// Inserts a copy of Screen [index] after it and returns the copy's index.
+  int duplicateScreenshot(int index) {
+    if (!_validIndex(index)) return index;
     final source = _screens[index];
     _screens.insert(index + 1, source.copyWith(name: source.name.isEmpty ? '' : '${source.name} copy'));
-    _selectScreenSilently(index + 1);
-    _changed();
+    _syncNotifiers();
+    _structureChanged();
+    return index + 1;
   }
 
   void setScreenName(int index, String name) {
-    if (index < 0 || index >= _screens.length) return;
+    if (!_validIndex(index)) return;
     _replaceScreen(index, _screens[index].copyWith(name: name.trim()));
   }
 
-  /// Moves screen [from] to position [to], keeping it selected.
+  /// Moves Screen [from] to position [to].
   void moveScreenshot(int from, int to) {
-    if (from < 0 || from >= _screens.length) return;
-    if (to < 0 || to >= _screens.length || from == to) return;
+    if (!_validIndex(from) || !_validIndex(to) || from == to) return;
     _screens.insert(to, _screens.removeAt(from));
-    _selectedIndex = to;
-    _changed();
+    _syncNotifiers();
+    _structureChanged();
   }
 
-  /// Copies the look of screen [sourceIndex] onto every other screen. Each
-  /// screen keeps its own words, screenshots, images and extra text.
+  /// Copies the look of Screen [sourceIndex] onto every other Screen. Each
+  /// Screen keeps its own words, screenshots, images and extra text.
   void applyStyleToAllScreens(int sourceIndex) {
-    if (sourceIndex < 0 || sourceIndex >= _screens.length) return;
+    if (!_validIndex(sourceIndex)) return;
     final source = _screens[sourceIndex];
+    bool anyChanged = false;
     for (int i = 0; i < _screens.length; i++) {
-      if (i != sourceIndex) _screens[i] = _screens[i].withStyleOf(source);
+      if (i == sourceIndex) continue;
+      final updated = _screens[i].withStyleOf(source);
+      if (identical(updated, _screens[i])) continue;
+      _screens[i] = updated;
+      if (i < _screenNotifiers.length) _screenNotifiers[i].value = updated;
+      anyChanged = true;
     }
-    _changed();
+    if (anyChanged) _autosaver.schedule(() => _screens);
   }
 
-  /// Replaces the project with the "Reset set" starter.
+  /// Replaces the Project with the "Reset set" starter.
   void resetToDefaults() {
     _screens = List.of(BuiltInTemplates.resetSet.initialScreenshots);
-    _selectScreenSilently(0);
-    _changed();
-  }
-
-  void _selectScreenSilently(int index) {
-    _selectedIndex = index;
-    _clearSelection();
+    _syncNotifiers();
+    _structureChanged();
   }
 }

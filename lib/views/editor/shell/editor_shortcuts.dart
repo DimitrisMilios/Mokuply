@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import '../../../models/element_kind.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 
 /// View-level actions the keyboard can trigger.
 class EditorShortcutActions {
@@ -28,7 +28,8 @@ class EditorShortcutActions {
 /// strip, 1 is 100%.
 KeyEventResult handleEditorKey(
   KeyEvent event, {
-  required EditorViewModel vm,
+  required EditorViewModel editor,
+  required EditorWorkspaceViewModel workspace,
   required EditorShortcutActions actions,
   required bool previewing,
   required bool typing,
@@ -43,7 +44,7 @@ KeyEventResult handleEditorKey(
     } else if (typing) {
       actions.releaseTextFocus();
     } else {
-      vm.selectElement(null);
+      workspace.selectElement(null);
     }
     return KeyEventResult.handled;
   }
@@ -51,13 +52,28 @@ KeyEventResult handleEditorKey(
 
   final double step = keyboard.isShiftPressed ? 10 : 1;
   final bool ctrl = keyboard.isControlPressed || keyboard.isMetaPressed;
+  final int index = workspace.selectedIndex;
+  final String? selectedId = workspace.selectedElementId;
+
   final VoidCallback? action = switch (key) {
-    LogicalKeyboardKey.delete || LogicalKeyboardKey.backspace => vm.removeSelectedElement,
-    LogicalKeyboardKey.arrowLeft => () => vm.nudgeSelected(-step, 0),
-    LogicalKeyboardKey.arrowRight => () => vm.nudgeSelected(step, 0),
-    LogicalKeyboardKey.arrowUp => () => vm.nudgeSelected(0, -step),
-    LogicalKeyboardKey.arrowDown => () => vm.nudgeSelected(0, step),
-    LogicalKeyboardKey.keyD when ctrl => () => _duplicate(vm),
+    LogicalKeyboardKey.delete || LogicalKeyboardKey.backspace => () {
+        if (selectedId != null && editor.removeElement(index, selectedId)) {
+          workspace.onElementRemoved(selectedId);
+        }
+      },
+    LogicalKeyboardKey.arrowLeft => () {
+        if (selectedId != null) editor.nudgeElement(index, selectedId, -step, 0);
+      },
+    LogicalKeyboardKey.arrowRight => () {
+        if (selectedId != null) editor.nudgeElement(index, selectedId, step, 0);
+      },
+    LogicalKeyboardKey.arrowUp => () {
+        if (selectedId != null) editor.nudgeElement(index, selectedId, 0, -step);
+      },
+    LogicalKeyboardKey.arrowDown => () {
+        if (selectedId != null) editor.nudgeElement(index, selectedId, 0, step);
+      },
+    LogicalKeyboardKey.keyD when ctrl => () => _duplicate(editor, workspace),
     LogicalKeyboardKey.equal || LogicalKeyboardKey.add || LogicalKeyboardKey.numpadAdd => actions.zoomIn,
     LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract => actions.zoomOut,
     LogicalKeyboardKey.digit0 || LogicalKeyboardKey.numpad0 => actions.fit,
@@ -69,13 +85,18 @@ KeyEventResult handleEditorKey(
   return KeyEventResult.handled;
 }
 
-/// Ctrl+D: the selected frame, image or text, or else the whole screen.
-void _duplicate(EditorViewModel vm) {
-  final id = vm.selectedElementId;
-  if (ElementKind.of(id)?.isFreeform ?? false) {
-    vm.duplicateElement(id!);
-  } else {
-    vm.duplicateScreenshot(vm.selectedIndex);
+/// Ctrl+D: duplicates the selected freeform element, or else the whole screen.
+void _duplicate(EditorViewModel editor, EditorWorkspaceViewModel workspace) {
+  final index = workspace.selectedIndex;
+  switch (workspace.duplicateTarget) {
+    case DuplicateTarget.element:
+      final id = workspace.selectedElementId;
+      if (id == null) return;
+      final newId = editor.duplicateElement(index, id);
+      if (newId != null) workspace.selectElementOn(index, newId);
+    case DuplicateTarget.screen:
+      final newIdx = editor.duplicateScreenshot(index);
+      workspace.selectScreenshot(newIdx, maxCount: editor.screenshotsCount);
   }
 }
 

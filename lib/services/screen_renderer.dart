@@ -39,7 +39,8 @@ class ScreenRenderer {
     final size = target.targetSize;
     return ExportService.captureHighResWidget(
       widget: CanvasMockupWidget(
-        data: screen.copyWith(platform: target),
+        data: screen,
+        store: target,
         canvasSize: size,
         isExporting: true,
       ),

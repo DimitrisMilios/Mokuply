@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/motion/clay_motion.dart';
 import '../../viewmodels/editor/editor_viewmodel.dart';
+import '../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../widgets/shared/ambient_background.dart';
 import 'shell/canvas_viewport_controller.dart';
 import 'shell/editor_chrome_motion.dart';
@@ -32,7 +33,6 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
   late final EditorChromeMotion _chrome = EditorChromeMotion(vsync: this);
   final FocusNode _shortcutsFocus = FocusNode(debugLabel: 'editor-shortcuts');
 
-  bool _previewing = false;
   Size _viewportSize = Size.zero;
   bool _didInitialFit = false;
   bool _didAssemble = false;
@@ -57,13 +57,16 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
 
   // --- Zoom ---
 
+  bool get _previewing => context.read<EditorWorkspaceViewModel>().previewing;
+
   Rect get _visibleRegion => EditorShellLayout.visibleRegion(_viewportSize, previewing: _previewing);
 
   /// Fits the whole strip into the visible region (springs unless [animate] is false).
   void _fit({bool animate = true}) {
     if (_viewportSize.isEmpty) return;
-    final vm = context.read<EditorViewModel>();
-    final content = WorkspaceLayout.contentSize(screenCount: vm.screenshotsCount, rows: vm.visibleStores);
+    final editor = context.read<EditorViewModel>();
+    final workspace = context.read<EditorWorkspaceViewModel>();
+    final content = WorkspaceLayout.contentSize(screenCount: editor.screenshotsCount, rows: workspace.visibleStores);
     _viewport.fit(content, _visibleRegion, motion: animate ? ClayMotion.of(context) : null);
   }
 
@@ -83,8 +86,9 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
   // --- Preview mode ---
 
   void _setPreviewing(bool value) {
-    if (_previewing == value) return;
-    setState(() => _previewing = value);
+    final workspace = context.read<EditorWorkspaceViewModel>();
+    if (workspace.previewing == value) return;
+    workspace.setPreviewing(value);
     _chrome.flyPanels(previewing: value, motion: ClayMotion.of(context));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fit();
@@ -92,10 +96,12 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final workspace = context.read<EditorWorkspaceViewModel>();
     return handleEditorKey(
       event,
-      vm: context.read<EditorViewModel>(),
-      previewing: _previewing,
+      editor: context.read<EditorViewModel>(),
+      workspace: workspace,
+      previewing: workspace.previewing,
       typing: isTypingInTextField(_shortcutsFocus),
       actions: EditorShortcutActions(
         exitPreview: () => _setPreviewing(false),
@@ -110,6 +116,7 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final previewing = context.select<EditorWorkspaceViewModel, bool>((ws) => ws.previewing);
     return Scaffold(
       backgroundColor: AppColors.sand,
       body: Focus(
@@ -120,7 +127,7 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
           child: LayoutBuilder(
             builder: (context, constraints) {
               _onViewportSize(constraints.biggest);
-              return Stack(children: [_workspace(), ..._panels()]);
+              return Stack(children: [_workspace(previewing), ..._panels(previewing)]);
             },
           ),
         ),
@@ -129,19 +136,19 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
   }
 
   /// Layer 0: the strip of screens (pan & zoom).
-  Widget _workspace() {
+  Widget _workspace(bool previewing) {
     return Positioned.fill(
       child: Listener(
         // Clicking the canvas returns keyboard focus to the editor so
         // shortcuts work right after typing in the inspector.
         onPointerDown: (_) => _shortcutsFocus.requestFocus(),
-        child: MultiCanvasWorkspace(transformationController: _viewport.transformation, previewing: _previewing),
+        child: MultiCanvasWorkspace(transformationController: _viewport.transformation, previewing: previewing),
       ),
     );
   }
 
   /// Layers 1–5: the floating panels.
-  List<Widget> _panels() {
+  List<Widget> _panels(bool previewing) {
     const l = EditorShellLayout.edge;
     return [
       Positioned(
@@ -173,7 +180,7 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
           child: Center(
             child: FlyingPanel(
               flight: _chrome.modeBar,
-              child: EditorModeBar(previewing: _previewing, onChanged: _setPreviewing),
+              child: EditorModeBar(previewing: previewing, onChanged: _setPreviewing),
             ),
           ),
           builder: (context, child) => Transform.translate(

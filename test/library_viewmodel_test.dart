@@ -11,7 +11,9 @@ import 'package:mocuply/services/export_service.dart';
 import 'package:mocuply/services/file_service.dart';
 import 'package:mocuply/services/storage_service.dart';
 import 'package:mocuply/services/template_package.dart';
+import 'package:mocuply/viewmodels/app_navigation_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
+import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'package:mocuply/viewmodels/library_viewmodel.dart';
 
 class _FakeStorageRepository implements StorageRepository {
@@ -137,21 +139,24 @@ void main() {
     ]);
 
     final editor = EditorViewModel();
+    final workspace = EditorWorkspaceViewModel();
     final library = LibraryViewModel(
       editor: editor,
+      workspace: workspace,
       storage: storage,
       filePicker: _FakeFilePickerService(),
       bridge: _FakeBridgeService(),
       downloader: _FakeDownloadService(),
     );
+    final nav = AppNavigationViewModel(editor: editor, workspace: workspace, library: library);
     await library.load();
 
     expect(library.hasSavedDraft, isTrue);
-    library.restoreSavedDraft();
-    expect(editor.isHomeScreen, isFalse);
-    expect(editor.data.titleText, 'Draft Title');
-    expect(editor.data.customBackgroundImageBytes, equals(backdrop));
-    expect(editor.data.devices.single.iosScreenshotBytes, equals(samplePng));
+    nav.restoreSavedDraft();
+    expect(nav.isHomeScreen, isFalse);
+    expect(editor.screenAt(0).titleText, 'Draft Title');
+    expect(editor.screenAt(0).customBackgroundImageBytes, equals(backdrop));
+    expect(editor.screenAt(0).devices.single.iosScreenshotBytes, equals(samplePng));
 
     library.discardSavedDraft();
     expect(library.hasSavedDraft, isFalse);
@@ -167,20 +172,23 @@ void main() {
     bridge.responses[url] = TemplatePackage.encode(makeTemplate());
 
     final editor = EditorViewModel();
+    final workspace = EditorWorkspaceViewModel();
     final library = LibraryViewModel(
       editor: editor,
+      workspace: workspace,
       storage: _FakeStorageRepository(),
       filePicker: _FakeFilePickerService(),
       bridge: bridge,
       downloader: _FakeDownloadService(),
     );
+    final nav = AppNavigationViewModel(editor: editor, workspace: workspace, library: library);
 
-    await library.load(bridgeUrl: url);
+    await nav.initialize(bridgeUrl: url);
 
     expect(bridge.fetchedUrls, equals([url]));
-    expect(editor.isHomeScreen, isFalse);
-    expect(editor.data.titleText, 'Hello Bridge');
-    expect(editor.data.devices.single.iosScreenshotBytes, equals(samplePng));
+    expect(nav.isHomeScreen, isFalse);
+    expect(editor.screenAt(0).titleText, 'Hello Bridge');
+    expect(editor.screenAt(0).devices.single.iosScreenshotBytes, equals(samplePng));
   });
 
   test('importTemplateFile and exportTemplateFile use injected FilePickerService and DownloadService', () async {
@@ -198,7 +206,7 @@ void main() {
 
     final imported = await library.importTemplateFile();
     expect(imported?.title, 'Imported');
-    expect(editor.isHomeScreen, isFalse);
+    expect(library.templates.any((t) => t.title == 'Imported'), isTrue);
 
     await library.exportTemplateFile(
       title: 'My Pack',

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/constants/app_colors.dart';
 import 'package:mocuply/core/theme/app_theme.dart';
+import 'package:mocuply/viewmodels/app_navigation_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
+import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'package:mocuply/viewmodels/library_viewmodel.dart';
 import 'package:mocuply/views/home/home_view.dart';
 import 'package:mocuply/views/home/widgets/template_card.dart';
@@ -52,13 +54,17 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final editor = EditorViewModel();
-    final library = LibraryViewModel(editor: editor);
+    final workspace = EditorWorkspaceViewModel();
+    final library = LibraryViewModel(editor: editor, workspace: workspace);
+    final nav = AppNavigationViewModel(editor: editor, workspace: workspace, library: library);
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<EditorViewModel>.value(value: editor),
+          ChangeNotifierProvider<EditorWorkspaceViewModel>.value(value: workspace),
           ChangeNotifierProvider<LibraryViewModel>.value(value: library),
+          ChangeNotifierProvider<AppNavigationViewModel>.value(value: nav),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
