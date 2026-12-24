@@ -19,6 +19,7 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final int cacheSize = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 512);
     return ClayContainer(
       width: size + _tilePadding * 2,
       height: size + _tilePadding * 2,
@@ -36,6 +37,8 @@ class BrandLogo extends StatelessWidget {
           assetPath,
           width: size,
           height: size,
+          cacheWidth: cacheSize,
+          cacheHeight: cacheSize,
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
           semanticLabel: 'Mockuply',
