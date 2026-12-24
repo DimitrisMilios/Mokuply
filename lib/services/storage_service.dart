@@ -182,4 +182,10 @@ class StorageService {
   /// Load user custom templates from local storage
   static Future<List<ProjectTemplate>> loadCustomTemplates() =>
       _defaultRepository.loadCustomTemplates();
+
+  /// Lightweight string read/write for simple preferences (e.g. Instant motion).
+  static Future<String?> getString(String key) => _defaultRepository.getString(key);
+
+  static Future<void> setString(String key, String value) =>
+      _defaultRepository.setString(key, value);
 }

@@ -6,15 +6,12 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'clay_decoration.dart';
 import 'clay_pressable.dart';
-import 'jelly_transform.dart';
 
 /// Square clay tile (40 or 44 px) with an icon. Replaces every `IconButton`
 /// in the chrome.
 ///
 /// [active] sinks the tile (used by the action rail and toggle-style tools).
-/// Pass [image] instead of [icon] for a Blender clay icon; it gets the
-/// rotate wobble on hover.
-class ClayIconButton extends StatefulWidget {
+class ClayIconButton extends StatelessWidget {
   final IconData? icon;
   final Widget? image;
   final VoidCallback? onPressed;
@@ -47,68 +44,57 @@ class ClayIconButton extends StatefulWidget {
   }) : assert(icon != null || image != null);
 
   @override
-  State<ClayIconButton> createState() => _ClayIconButtonState();
-}
-
-class _ClayIconButtonState extends State<ClayIconButton> {
-  final _jelly = JellyController();
-
-  @override
   Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null;
-    final baseColor = widget.iconColor ?? (widget.danger ? AppColors.coralDeep : AppColors.textPrimary);
+    final enabled = onPressed != null;
+    final baseColor = iconColor ?? (danger ? AppColors.coralDeep : AppColors.textPrimary);
 
     Widget button = ClayPressable(
-      onTap: widget.onPressed,
+      onTap: onPressed,
       enabled: enabled,
-      jelly: _jelly,
       builder: (context, hover, press, _) {
         final h = hover.clamp(0.0, 1.0);
         final p = press.clamp(0.0, 1.0);
-        if (widget.image != null && h > 0.5 && !_wobbled) {
-          _wobbled = true;
-          _jelly.wobble(radians: 0.1);
-        } else if (h < 0.5) {
-          _wobbled = false;
-        }
 
         final ClayDecoration deco;
-        if (widget.active) {
-          deco = ClayDecoration.well(color: AppColors.clayDeep, radius: widget.radius, depth: 4);
+        if (active) {
+          deco = ClayDecoration.well(color: AppColors.clayDeep, radius: radius, depth: 4);
         } else {
           final raised = ClayDecoration(
-            color: widget.color,
-            radius: widget.radius,
+            color: color,
+            radius: radius,
             depth: 4,
             lift: ui.lerpDouble(8, 12, h)!,
             pressed: p,
             shadowOpacity: 0.16,
             edgeOpacity: 0.10,
           );
-          deco = widget.flat ? ClayDecoration.lerp(raised.hidden, raised, h)! : raised;
+          deco = flat ? ClayDecoration.lerp(raised.hidden, raised, h)! : raised;
         }
 
-        final iconColor = widget.active ? AppColors.primary : Color.lerp(baseColor, widget.danger ? AppColors.coral : AppColors.primary, h * 0.6)!;
+        final resolvedIconColor = active
+            ? AppColors.primary
+            : Color.lerp(baseColor, danger ? AppColors.coral : AppColors.primary, h * 0.6)!;
 
-        return Opacity(
-          opacity: enabled ? 1 : 0.45,
+        return Transform.scale(
+          scale: 1 + 0.015 * h - 0.04 * p,
           child: Container(
-            width: widget.size,
-            height: widget.size,
+            width: size,
+            height: size,
             alignment: Alignment.center,
             decoration: deco,
-            child: widget.image ??
-                Icon(widget.icon, size: widget.iconSize, color: iconColor),
+            child: image ?? Icon(icon, size: iconSize, color: resolvedIconColor),
           ),
         );
       },
     );
 
-    if (widget.tooltip != null && widget.tooltip!.isNotEmpty) {
-      button = Tooltip(message: widget.tooltip!, child: button);
+    if (!enabled) {
+      button = Opacity(opacity: 0.45, child: button);
     }
-    return button;
-  }
 
-  bool _wobbled = false;
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      button = Tooltip(message: tooltip!, child: button);
+    }
+    return RepaintBoundary(child: button);
+  }
 }

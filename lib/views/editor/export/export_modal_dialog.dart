@@ -130,20 +130,17 @@ class _ExportModalDialogState extends State<ExportModalDialog> {
           const _ExportProgressSection(),
           for (final (i, choice) in _choices.indexed) ...[
             if (i > 0) const SizedBox(height: 14),
-            ClayStagger(
-              index: i,
-              child: ExportOptionCard(
-                emphasised: i == 0,
-                asset: choice.asset,
-                fallbackIcon: choice.fallbackIcon,
-                knobColor: choice.knobColor,
-                title: choice.title,
-                description: choice.description,
-                button: _ExportActionButton(
-                  choice: choice,
-                  primary: i == 0,
-                  onRun: () => _run(choice),
-                ),
+            ExportOptionCard(
+              emphasised: i == 0,
+              asset: choice.asset,
+              fallbackIcon: choice.fallbackIcon,
+              knobColor: choice.knobColor,
+              title: choice.title,
+              description: choice.description,
+              button: _ExportActionButton(
+                choice: choice,
+                primary: i == 0,
+                onRun: () => _run(choice),
               ),
             ),
           ],
@@ -225,9 +222,9 @@ class _ExportActionButton extends StatelessWidget {
           );
 
     return AnimatedSwitcher(
-      duration: ClayDurations.crossfade,
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
+      duration: ClayMotion.of(context).crossfade,
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
       child: button,
     );
   }

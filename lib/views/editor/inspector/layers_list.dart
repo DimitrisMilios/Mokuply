@@ -22,7 +22,6 @@ class LayersList extends StatelessWidget {
         );
     final vm = context.read<EditorViewModel>();
     final entries = LayerEntry.of(screen, platform);
-    final staggerDelay = ClayMotion.of(context).enabled ? const Duration(milliseconds: 20) : Duration.zero;
 
     return ClayWell(
       padding: const EdgeInsets.all(6),
@@ -30,21 +29,14 @@ class LayersList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, entry) in entries.indexed)
-            // Keyed by the active screen so the stagger replays on screen
-            // change but not on every selection change.
-            ClayStagger(
+            Padding(
               key: ValueKey('layers-$screenIndex-${entry.id}'),
-              index: i,
-              delay: staggerDelay,
-              rise: 6,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: i == entries.length - 1 ? 0 : 2),
-                child: _LayerRow(
-                  entry: entry,
-                  selected: selected == entry.id,
-                  onTap: () => vm.selectElement(entry.id),
-                  onDelete: entry.canDelete ? () => vm.removeElement(entry.id) : null,
-                ),
+              padding: EdgeInsets.only(bottom: i == entries.length - 1 ? 0 : 2),
+              child: _LayerRow(
+                entry: entry,
+                selected: selected == entry.id,
+                onTap: () => vm.selectElement(entry.id),
+                onDelete: entry.canDelete ? () => vm.removeElement(entry.id) : null,
               ),
             ),
         ],

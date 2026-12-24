@@ -40,11 +40,11 @@ class InfoPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ClayStagger(index: 0, child: _Header(title: title, subtitle: subtitle)),
+                        _Header(title: title, subtitle: subtitle),
                         const SizedBox(height: 28),
                         for (var i = 0; i < children.length; i++) ...[
                           if (i > 0) const SizedBox(height: 20),
-                          ClayStagger(index: i + 1, child: children[i]),
+                          children[i],
                         ],
                         if (footnote != null) ...[
                           const SizedBox(height: 28),

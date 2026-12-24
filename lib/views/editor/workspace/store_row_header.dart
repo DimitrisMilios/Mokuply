@@ -39,7 +39,7 @@ class _StoreRowHeaderState extends State<StoreRowHeader> with SingleTickerProvid
   void initState() {
     super.initState();
     _wasHighlighted = _highlighted;
-    _active = AnimationController.unbounded(vsync: this, value: _wasHighlighted ? 1 : 0);
+    _active = AnimationController(vsync: this, value: _wasHighlighted ? 1 : 0);
   }
 
   @override
@@ -49,7 +49,7 @@ class _StoreRowHeaderState extends State<StoreRowHeader> with SingleTickerProvid
     if (on != _wasHighlighted) {
       _wasHighlighted = on;
       final motion = ClayMotion.of(context);
-      _active.springTo(on ? 1 : 0, spring: on ? motion.bouncy : motion.snappy);
+      _active.motionTo(on ? 1 : 0, duration: motion.control, curve: motion.curve);
     }
   }
 
@@ -126,22 +126,24 @@ class _StoreRowHeaderState extends State<StoreRowHeader> with SingleTickerProvid
       );
     }
 
-    return SizedBox(
-      height: WorkspaceLayout.rowHeaderHeight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          pill,
-          if (!widget.previewing && !widget.showBoth) ...[
-            const SizedBox(width: 6),
-            ClayButton.text(
-              label: 'Both stores',
-              icon: Icons.view_agenda_outlined,
-              size: ClayButtonSize.compact,
-              onPressed: widget.onToggleBoth,
-            ),
+    return RepaintBoundary(
+      child: SizedBox(
+        height: WorkspaceLayout.rowHeaderHeight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            pill,
+            if (!widget.previewing && !widget.showBoth) ...[
+              const SizedBox(width: 6),
+              ClayButton.text(
+                label: 'Both stores',
+                icon: Icons.view_agenda_outlined,
+                size: ClayButtonSize.compact,
+                onPressed: widget.onToggleBoth,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import '../../../widgets/shared/brand_logo.dart';
+import '../../../widgets/shared/instant_motion_toggle_button.dart';
 import '../../info/connect_ai_view.dart';
 
 /// Floating sticky top header for HomeView: a clay panel with the logo tile,
@@ -43,6 +44,8 @@ class HomeNavbar extends StatelessWidget {
                   ),
                 ],
                 const Spacer(),
+                const InstantMotionToggleButton(),
+                const SizedBox(width: AppDimensions.spacingSm),
                 ConnectAiButton(compact: !showAiLabel),
                 const SizedBox(width: AppDimensions.spacingMd),
                 if (showStartLabel)

@@ -81,39 +81,40 @@ class ClayDropdown<T> extends StatelessWidget {
     final text = displayText ?? current?.label ?? placeholder ?? '';
     final lead = leading ?? current?.leading ?? (current?.icon != null ? Icon(current!.icon, size: 16, color: AppColors.textPrimary) : null);
 
-    final button = Opacity(
-      opacity: enabled ? 1 : 0.55,
-      child: ClayPressable(
-        onTap: enabled ? () => _open(context) : null,
-        builder: (context, hover, press, _) {
-          final h = hover.clamp(0.0, 1.0);
-          return Container(
-            height: height,
-            padding: const EdgeInsets.only(left: 14, right: 10),
-            decoration: ClayDecoration(
-              radius: height / 2,
-              depth: 5,
-              lift: ui.lerpDouble(10, 14, h)!,
-              pressed: press.clamp(0.0, 1.0),
-              shadowOpacity: 0.16,
-              edgeOpacity: 0.10,
-            ),
-            child: Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                if (lead != null) ...[lead, const SizedBox(width: 8)],
-                if (expand)
-                  Expanded(child: _label(text, current == null && displayText == null))
-                else
-                  _label(text, current == null && displayText == null),
-                const SizedBox(width: 6),
-                const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textMuted),
-              ],
-            ),
-          );
-        },
-      ),
+    Widget button = ClayPressable(
+      onTap: enabled ? () => _open(context) : null,
+      builder: (context, hover, press, _) {
+        final h = hover.clamp(0.0, 1.0);
+        return Container(
+          height: height,
+          padding: const EdgeInsets.only(left: 14, right: 10),
+          decoration: ClayDecoration(
+            radius: height / 2,
+            depth: 5,
+            lift: ui.lerpDouble(10, 14, h)!,
+            pressed: press.clamp(0.0, 1.0),
+            shadowOpacity: 0.16,
+            edgeOpacity: 0.10,
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              if (lead != null) ...[lead, const SizedBox(width: 8)],
+              if (expand)
+                Expanded(child: _label(text, current == null && displayText == null))
+              else
+                _label(text, current == null && displayText == null),
+              const SizedBox(width: 6),
+              const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textMuted),
+            ],
+          ),
+        );
+      },
     );
+    if (!enabled) {
+      button = Opacity(opacity: 0.55, child: button);
+    }
+    button = RepaintBoundary(child: button);
 
     if (label == null) return button;
     return Column(

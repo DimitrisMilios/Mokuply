@@ -11,10 +11,6 @@ import 'clay_decoration.dart';
 /// ClayToast.show(context, 'Saved');
 /// ClayToast.show(context, 'Export failed', error: true);
 /// ```
-///
-/// Slides up from the bottom with a bouncy spring, jiggles on arrival, auto
-/// dismisses after 3 s. Swipe down or tap to dismiss early. Only one toast
-/// is visible at a time; a new one replaces the current.
 class ClayToast {
   ClayToast._();
 
@@ -73,37 +69,19 @@ class _ToastWidget extends StatefulWidget {
   State<_ToastWidget> createState() => _ToastWidgetState();
 }
 
-class _ToastWidgetState extends State<_ToastWidget> with TickerProviderStateMixin {
-  late final AnimationController _y; // 0 hidden (below), 1 shown
-  late final AnimationController _icon;
-  late final AnimationController _sqX;
-  late final AnimationController _sqY;
+class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
   bool _closing = false;
   double _dragDy = 0;
 
   @override
   void initState() {
     super.initState();
-    _y = AnimationController.unbounded(vsync: this, value: 0);
-    _icon = AnimationController.unbounded(vsync: this, value: 0);
-    _sqX = AnimationController.unbounded(vsync: this, value: 1.0);
-    _sqY = AnimationController.unbounded(vsync: this, value: 1.0);
+    _c = AnimationController(vsync: this, value: 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final motion = ClayMotion.of(context);
-      _y.springTo(1, spring: motion.bouncy).then((_) {
-        if (!mounted) return;
-        // Jelly on arrival.
-        _sqX.value = 1 + motion.squash * 0.5;
-        _sqY.value = 1 - motion.squash * 0.5;
-        _sqX.springTo(1, spring: motion.liquid);
-        Future<void>.delayed(const Duration(milliseconds: 16), () {
-          if (mounted) _sqY.springTo(1, spring: motion.liquid);
-        });
-      });
-      Future<void>.delayed(const Duration(milliseconds: 80), () {
-        if (mounted) _icon.springTo(1, spring: motion.bouncy);
-      });
+      _c.motionTo(1, duration: motion.panel, curve: motion.curve);
       Future<void>.delayed(widget.duration, _close);
     });
   }
@@ -112,15 +90,14 @@ class _ToastWidgetState extends State<_ToastWidget> with TickerProviderStateMixi
     if (_closing || !mounted) return;
     _closing = true;
     final motion = ClayMotion.of(context);
-    _y.springTo(0, spring: motion.snappy).then((_) => widget.onDone());
+    _c.motionTo(0, duration: motion.control, curve: motion.reverseCurve).then((_) {
+      if (mounted) widget.onDone();
+    });
   }
 
   @override
   void dispose() {
-    _y.dispose();
-    _icon.dispose();
-    _sqX.dispose();
-    _sqY.dispose();
+    _c.dispose();
     super.dispose();
   }
 
@@ -137,54 +114,44 @@ class _ToastWidgetState extends State<_ToastWidget> with TickerProviderStateMixi
       child: IgnorePointer(
         ignoring: _closing,
         child: Center(
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_y, _icon, _sqX, _sqY]),
-            builder: (context, child) {
-              final t = _y.value;
-              final hiddenOffset = 120.0;
-              return Transform.translate(
-                offset: Offset(0, (1 - t) * hiddenOffset + _dragDy),
-                child: Opacity(
-                  opacity: t.clamp(0.0, 1.0),
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.diagonal3Values(_sqX.value, _sqY.value, 1),
-                    child: child,
-                  ),
-                ),
-              );
-            },
-            child: GestureDetector(
-              onTap: _close,
-              onVerticalDragUpdate: (d) {
-                if (d.delta.dy > 0 || _dragDy > 0) setState(() => _dragDy = (_dragDy + d.delta.dy).clamp(0, 200));
+          child: FadeTransition(
+            opacity: _c,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, child) {
+                return Transform.translate(
+                  offset: Offset(0, (1 - _c.value) * 32.0 + _dragDy),
+                  child: child,
+                );
               },
-              onVerticalDragEnd: (d) {
-                if (_dragDy > 24 || (d.primaryVelocity ?? 0) > 300) {
-                  _close();
-                } else {
-                  setState(() => _dragDy = 0);
-                }
-              },
-              child: Material(
-                type: MaterialType.transparency,
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  padding: const EdgeInsets.fromLTRB(10, 10, 20, 10),
-                  decoration: const ClayDecoration(
-                    color: AppColors.clay,
-                    radius: AppDimensions.radiusClay,
-                    depth: 5,
-                    lift: 14,
-                    shadowOpacity: 0.24,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedBuilder(
-                        animation: _icon,
-                        builder: (context, child) => Transform.scale(scale: _icon.value.clamp(0.0, 1.5), child: child),
-                        child: Container(
+              child: GestureDetector(
+                onTap: _close,
+                onVerticalDragUpdate: (d) {
+                  if (d.delta.dy > 0 || _dragDy > 0) setState(() => _dragDy = (_dragDy + d.delta.dy).clamp(0, 200));
+                },
+                onVerticalDragEnd: (d) {
+                  if (_dragDy > 24 || (d.primaryVelocity ?? 0) > 300) {
+                    _close();
+                  } else {
+                    setState(() => _dragDy = 0);
+                  }
+                },
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 20, 10),
+                    decoration: const ClayDecoration(
+                      color: AppColors.clay,
+                      radius: AppDimensions.radiusClay,
+                      depth: 5,
+                      lift: 14,
+                      shadowOpacity: 0.24,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
                           width: 36,
                           height: 36,
                           alignment: Alignment.center,
@@ -200,21 +167,21 @@ class _ToastWidgetState extends State<_ToastWidget> with TickerProviderStateMixi
                           ),
                           child: Icon(iconData, size: 20, color: Colors.white),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Flexible(
-                        child: Text(
-                          widget.message,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: AppDimensions.fontMd,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: 14),
+                        Flexible(
+                          child: Text(
+                            widget.message,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: AppDimensions.fontMd,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

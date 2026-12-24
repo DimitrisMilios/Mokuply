@@ -54,67 +54,64 @@ class TemplateGallery extends StatelessWidget {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: ClayStagger(
-            index: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LayoutBuilder(
-                  builder: (ctx, constraints) {
-                    final bool wide = constraints.maxWidth >= 760;
-                    const Widget title = Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LayoutBuilder(
+                builder: (ctx, constraints) {
+                  final bool wide = constraints.maxWidth >= 760;
+                  const Widget title = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Templates',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.8,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Start from a layout and change anything.',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: AppDimensions.fontMd,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  );
+                  final Widget actions = ClayButton.neutral(
+                    label: 'Import template (.zip)',
+                    icon: Icons.file_upload_outlined,
+                    onPressed: () => _import(context),
+                  );
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          'Templates',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Start from a layout and change anything.',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: AppDimensions.fontMd,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        const Expanded(child: title),
+                        const SizedBox(width: 24),
+                        actions,
                       ],
                     );
-                    final Widget actions = ClayButton.neutral(
-                      label: 'Import template (.zip)',
-                      icon: Icons.file_upload_outlined,
-                      onPressed: () => _import(context),
-                    );
-                    if (wide) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Expanded(child: title),
-                          const SizedBox(width: 24),
-                          actions,
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [title, const SizedBox(height: 16), actions],
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [title, const SizedBox(height: 16), actions],
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
         if (templates.isEmpty)
           const SliverToBoxAdapter(
-            child: ClayStagger(index: 2, child: EmptyGallery()),
+            child: EmptyGallery(),
           )
         else
           SliverLayoutBuilder(
@@ -133,18 +130,13 @@ class TemplateGallery extends StatelessWidget {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (ctx, index) {
-                    // Cards stagger after the section header; capped so the
-                    // whole entrance stays short on long galleries.
                     final template = templates[index];
-                    return ClayStagger(
-                      index: 1 + (index < 6 ? index : 6),
-                      child: TemplateCard(
-                        // Keyed so a deletion does not hand a card's hover
-                        // state to the template that slides into its place.
-                        key: ValueKey(template.id),
-                        template: template,
-                        onDelete: library.isCustomTemplate(template) ? () => _delete(context, template) : null,
-                      ),
+                    return TemplateCard(
+                      // Keyed so a deletion does not hand a card's hover
+                      // state to the template that slides into its place.
+                      key: ValueKey(template.id),
+                      template: template,
+                      onDelete: library.isCustomTemplate(template) ? () => _delete(context, template) : null,
                     );
                   },
                   childCount: templates.length,

@@ -57,8 +57,8 @@ class _HomeViewState extends State<HomeView> {
     }
     _scroll.animateTo(
       target,
-      duration: const Duration(milliseconds: 450),
-      curve: ClaySpringCurve.gentle,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -77,13 +77,13 @@ class _HomeViewState extends State<HomeView> {
                   const SliverPadding(
                     padding: EdgeInsets.only(top: _topPadding, left: 32, right: 32),
                     sliver: SliverToBoxAdapter(
-                      child: ClayStagger(index: 0, child: SavedDraftBanner()),
+                      child: SavedDraftBanner(),
                     ),
                   ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     sliver: SliverToBoxAdapter(
-                      child: ClayStagger(index: 1, child: HeroSection(onBrowseTemplates: _scrollToTemplates)),
+                      child: HeroSection(onBrowseTemplates: _scrollToTemplates),
                     ),
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 48)),
@@ -96,7 +96,7 @@ class _HomeViewState extends State<HomeView> {
                   const SliverPadding(
                     padding: EdgeInsets.only(left: 32, right: 32, bottom: 24),
                     sliver: SliverToBoxAdapter(
-                      child: ClayStagger(index: 3, child: HomeFooter()),
+                      child: HomeFooter(),
                     ),
                   ),
                 ],
