@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -36,10 +35,9 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode(debugLabel: 'screen-tab-name');
-  final JellyController _jelly = JellyController();
 
   /// 0 flat, 1 raised clay pill.
-  late final AnimationController _sel = AnimationController.unbounded(vsync: this, value: 0);
+  late final AnimationController _sel = AnimationController(vsync: this, value: 0);
   bool? _wasSelected;
 
   bool _editing = false;
@@ -53,11 +51,6 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
   void initState() {
     super.initState();
     _focus.addListener(_onFocusChanged);
-    if (widget.enter) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _jelly.wobble(radians: 4 * math.pi / 180);
-      });
-    }
   }
 
   @override
@@ -69,13 +62,13 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  /// Springs the pill up or down when the selection changes.
+  /// Animates the pill up or down when the selection changes.
   void _syncSelection(bool selected) {
     if (_wasSelected == null) {
       _sel.value = selected ? 1 : 0;
     } else if (selected != _wasSelected) {
       final motion = ClayMotion.of(context);
-      _sel.springTo(selected ? 1 : 0, spring: selected ? motion.bouncy : motion.snappy);
+      _sel.motionTo(selected ? 1 : 0, duration: motion.control, curve: motion.curve);
     }
     _wasSelected = selected;
   }
@@ -160,22 +153,22 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
     );
     _syncSelection(selected && !widget.previewing);
 
-    return Listener(
-      onPointerDown: widget.previewing || _editing ? null : (_) => _onPointerDown(),
-      child: ClayPressable(
-        onTap: widget.previewing ? null : () => _vm.selectScreenshot(widget.index),
-        enabled: !widget.previewing && !_editing,
-        squash: 0.04,
-        jelly: _jelly,
-        builder: (context, hover, press, _) => AnimatedBuilder(
-          animation: _sel,
-          builder: (context, _) => ScreenTabPill(
-            index: widget.index,
-            hover: hover,
-            press: press,
-            selection: _sel.value,
-            label: (fg) => _editing ? _nameField(fg) : _nameText(name, fg),
-            trailing: widget.previewing ? null : _menuButton,
+    return RepaintBoundary(
+      child: Listener(
+        onPointerDown: widget.previewing || _editing ? null : (_) => _onPointerDown(),
+        child: ClayPressable(
+          onTap: widget.previewing ? null : () => _vm.selectScreenshot(widget.index),
+          enabled: !widget.previewing && !_editing,
+          builder: (context, hover, press, _) => AnimatedBuilder(
+            animation: _sel,
+            builder: (context, _) => ScreenTabPill(
+              index: widget.index,
+              hover: hover,
+              press: press,
+              selection: _sel.value,
+              label: (fg) => _editing ? _nameField(fg) : _nameText(name, fg),
+              trailing: widget.previewing ? null : _menuButton,
+            ),
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import '../../../viewmodels/editor/editor_viewmodel.dart';
 import '../../../viewmodels/export_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import '../../../widgets/shared/brand_logo.dart';
+import '../../../widgets/shared/instant_motion_toggle_button.dart';
 import '../export/export_modal_dialog.dart';
 import '../templates/template_builder_dialog.dart';
 
@@ -46,7 +47,9 @@ class EditorNavbar extends StatelessWidget {
               if (width >= 700) ...[const SizedBox(width: AppDimensions.spacingMd), const _Wordmark()],
               const Spacer(),
               _StoreSwitch(wide: wide, medium: medium),
-              SizedBox(width: medium ? AppDimensions.spacingLg : AppDimensions.spacingSm),
+              SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
+              const InstantMotionToggleButton(size: 38),
+              SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
               if (wide)
                 ClayButton.text(label: 'Reset set', icon: Icons.refresh_rounded, onPressed: vm.resetToDefaults)
               else

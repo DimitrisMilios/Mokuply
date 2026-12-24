@@ -24,7 +24,6 @@ class ActionRail extends StatelessWidget {
       (vm) => (vm.selectedElementId == null, vm.screenSection, vm.showBothStores, vm.platform),
     );
     final vm = context.read<EditorViewModel>();
-    final motion = ClayMotion.of(context);
 
     final items = <Widget>[
       const _RailSectionLabel('Add'),
@@ -96,23 +95,12 @@ class ActionRail extends StatelessWidget {
       ),
     ];
 
-    // Buttons stagger in top to bottom; the first one waits for the rail
-    // itself to arrive (the editor staggers the panels 35 ms apart, and the
-    // rail is second in line).
-    var staggerIndex = 4;
-
     return ClayPanel(
       width: width,
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: SingleChildScrollView(
         child: Column(
-          children: [
-            for (final item in items)
-              if (item is _RailButton)
-                ClayStagger(index: staggerIndex++, delay: motion.stagger, rise: 8, child: item)
-              else
-                item,
-          ],
+          children: items,
         ),
       ),
     );

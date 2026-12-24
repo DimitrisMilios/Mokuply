@@ -25,6 +25,7 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
   final TextEditingController _title = TextEditingController(text: 'My Custom Template');
   final TextEditingController _category = TextEditingController(text: 'Productivity');
   final TextEditingController _description = TextEditingController(text: 'Custom crafted mockup showcase template.');
+  late final Listenable _fieldsListenable = Listenable.merge([_title, _category, _description]);
   bool _copied = false;
   bool _savedToGallery = false;
 
@@ -117,7 +118,7 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
           const SizedBox(height: 20),
           // The snippet follows the fields as they are typed.
           ListenableBuilder(
-            listenable: Listenable.merge([_title, _category, _description]),
+            listenable: _fieldsListenable,
             builder: (context, _) => DartSnippetWell(code: _snippet()),
           ),
           const SizedBox(height: 24),

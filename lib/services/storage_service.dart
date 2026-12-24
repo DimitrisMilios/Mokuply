@@ -36,6 +36,11 @@ class StorageService {
     }
   }
 
+  /// Lightweight string read/write for simple preferences (e.g. Instant motion).
+  static Future<String?> getString(String key) => PlatformStorage.getString(key);
+
+  static Future<void> setString(String key, String value) => PlatformStorage.setString(key, value);
+
   /// Clear active draft
   static Future<void> clearActiveDraft() async {
     await PlatformStorage.remove(_keyActiveDraft);

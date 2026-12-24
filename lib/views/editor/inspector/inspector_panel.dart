@@ -32,8 +32,8 @@ class _InspectorPanelState extends State<InspectorPanel> {
     final double expandedWidth = (MediaQuery.sizeOf(context).width - 220).clamp(240.0, AppDimensions.sidebarWidth);
 
     return AnimatedContainer(
-      duration: motion.enabled ? const Duration(milliseconds: 450) : const Duration(milliseconds: 120),
-      curve: motion.enabled ? ClaySpringCurve.gentle : Curves.easeOut,
+      duration: motion.panel,
+      curve: motion.curve,
       width: _isCollapsed ? _collapsedWidth : expandedWidth,
       child: ClayPanel(
         padding: EdgeInsets.zero,
@@ -103,18 +103,17 @@ class _InspectorPanelState extends State<InspectorPanel> {
               ),
               const SizedBox(height: 6),
               AnimatedSize(
-                duration: motion.enabled ? const Duration(milliseconds: 450) : const Duration(milliseconds: 120),
-                curve: motion.enabled ? ClaySpringCurve.gentle : Curves.easeOut,
+                duration: motion.panel,
+                curve: motion.curve,
                 alignment: Alignment.topCenter,
                 child: _layersOpen ? const LayersList() : const SizedBox(width: double.infinity),
               ),
               const SizedBox(height: AppDimensions.spacingXl),
-              // The whole body (target row + panel) crossfades: the old one
-              // sinks 8 px and fades, the new one rises from 8 px.
+              // The whole body (target row + panel) crossfades crisply.
               AnimatedSwitcher(
-                duration: ClayDurations.crossfade,
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                duration: motion.crossfade,
+                switchInCurve: motion.curve,
+                switchOutCurve: motion.reverseCurve,
                 transitionBuilder: _bodyTransition,
                 layoutBuilder: (current, previous) =>
                     Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),

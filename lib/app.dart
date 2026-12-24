@@ -5,6 +5,7 @@ import 'core/motion/clay_motion.dart';
 import 'core/theme/app_theme.dart';
 import 'viewmodels/editor/editor_viewmodel.dart';
 import 'viewmodels/library_viewmodel.dart';
+import 'viewmodels/motion_preferences_viewmodel.dart';
 import 'views/editor_loader.dart';
 import 'views/home/home_view.dart';
 import 'views/info/connect_ai_view.dart';
@@ -20,6 +21,7 @@ class MockuplyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => MotionPreferencesViewModel()..load()),
         ChangeNotifierProvider(create: (_) => EditorViewModel()),
         ChangeNotifierProvider(create: (ctx) => LibraryViewModel(editor: ctx.read<EditorViewModel>())..load()),
       ],
@@ -27,7 +29,13 @@ class MockuplyApp extends StatelessWidget {
         title: 'Mockuply — Free App Mockup Generator',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
-        builder: (context, child) => ClayMotionScope.fromMediaQuery(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) {
+          final osDisable = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+          final motion = context.select<MotionPreferencesViewModel, ClayMotion>(
+            (vm) => vm.motionFor(platformDisableAnimations: osDisable),
+          );
+          return ClayMotionScope(motion: motion, child: child ?? const SizedBox.shrink());
+        },
         home: const _AppRoot(),
         // Text pages over the gallery or editor; on the web they deep-link
         // as /#/privacy, /#/terms and /#/connect-ai.

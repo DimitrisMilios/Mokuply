@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
+import '../../core/motion/clay_motion.dart';
 import 'clay_decoration.dart';
 import 'clay_pressable.dart';
-import 'jelly_transform.dart';
 
 enum ClayButtonVariant { primary, gold, neutral, danger }
 
@@ -179,12 +179,13 @@ class ClayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final motion = ClayMotion.of(context);
     final enabled = onPressed != null && !busy;
     final fg = _foreground;
     final iconSize = size == ClayButtonSize.compact ? 16.0 : 18.0;
 
     final labelWidget = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
+      duration: motion.crossfade,
       child: Text(
         busy ? (busyLabel ?? label) : label,
         key: ValueKey(busy),
@@ -222,27 +223,30 @@ class ClayButton extends StatelessWidget {
       ],
     );
 
-    return Opacity(
-      opacity: enabled || busy ? 1 : 0.55,
-      child: ClayPressable(
-        onTap: enabled ? onPressed : null,
-        enabled: enabled,
-        surfaceRipple: ripple,
-        child: row,
-        builder: (context, hover, press, child) {
-          final rippleTime = ripple ? JellyRipple.of(context) : -1.0;
-          return Transform.scale(
-            scale: 1 + 0.02 * hover.clamp(0, 1) - 0.04 * press.clamp(0, 1),
-            child: Container(
-              height: _height,
-              padding: _padding,
-              decoration: _decoration(hover, press.clamp(0, 1), rippleTime),
-              child: child,
-            ),
-          );
-        },
-      ),
+    Widget button = ClayPressable(
+      onTap: enabled ? onPressed : null,
+      enabled: enabled,
+      child: row,
+      builder: (context, hover, press, child) {
+        final h = hover.clamp(0.0, 1.0);
+        final p = press.clamp(0.0, 1.0);
+        return Transform.scale(
+          scale: 1 + 0.015 * h - 0.035 * p,
+          child: Container(
+            height: _height,
+            padding: _padding,
+            decoration: _decoration(h, p, -1.0),
+            child: child,
+          ),
+        );
+      },
     );
+
+    if (!enabled && !busy) {
+      button = Opacity(opacity: 0.55, child: button);
+    }
+
+    return RepaintBoundary(child: button);
   }
 }
 
@@ -273,41 +277,42 @@ class ClayTextButton extends StatelessWidget {
     final base = color ?? (danger ? AppColors.coralDeep : AppColors.textSecondary);
     final fontSize = size == ClayButtonSize.compact ? AppDimensions.fontSm : AppDimensions.fontMd;
     final height = size == ClayButtonSize.compact ? 32.0 : 40.0;
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: ClayPressable(
-        onTap: onPressed,
-        squash: 0.06,
-        builder: (context, hover, press, _) {
-          final fg = Color.lerp(base, danger ? AppColors.coral : AppColors.primary, hover.clamp(0, 1))!;
-          return Container(
-            height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(height / 2),
-              color: (danger ? AppColors.coral : AppColors.mint).withValues(alpha: 0.35 * hover.clamp(0, 1)),
-            ),
-            child: Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: fg, fontSize: fontSize, fontWeight: FontWeight.w700),
-                  ),
-                ),
+    Widget button = ClayPressable(
+      onTap: onPressed,
+      builder: (context, hover, press, _) {
+        final h = hover.clamp(0.0, 1.0);
+        final fg = Color.lerp(base, danger ? AppColors.coral : AppColors.primary, h)!;
+        return Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height / 2),
+            color: (danger ? AppColors.coral : AppColors.mint).withValues(alpha: 0.35 * h),
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: fg),
+                const SizedBox(width: 6),
               ],
-            ),
-          );
-        },
-      ),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: fg, fontSize: fontSize, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
+    if (!enabled) {
+      button = Opacity(opacity: 0.5, child: button);
+    }
+    return RepaintBoundary(child: button);
   }
 }

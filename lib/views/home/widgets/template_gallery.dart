@@ -124,18 +124,13 @@ class TemplateGallery extends StatelessWidget {
                 ),
                 itemCount: templates.length,
                 itemBuilder: (ctx, index) {
-                  // Cards stagger after the section header; capped so the
-                  // whole entrance stays short on long galleries.
                   final template = templates[index];
-                  return ClayStagger(
-                    index: 1 + (index < 6 ? index : 6),
-                    child: TemplateCard(
-                      // Keyed so a deletion does not hand a card's hover
-                      // state to the template that slides into its place.
-                      key: ValueKey(template.id),
-                      template: template,
-                      onDelete: library.isCustomTemplate(template) ? () => _delete(context, template) : null,
-                    ),
+                  return TemplateCard(
+                    // Keyed so a deletion does not hand a card's hover
+                    // state to the template that slides into its place.
+                    key: ValueKey(template.id),
+                    template: template,
+                    onDelete: library.isCustomTemplate(template) ? () => _delete(context, template) : null,
                   );
                 },
               );

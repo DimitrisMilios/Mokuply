@@ -3,8 +3,8 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import '../../../widgets/clay/clay.dart';
 
 /// One slot of the strip (a tab or a card). A new slot grows in from width 0
-/// with a bounce; a leaving slot fades, shrinks to 0.9 and collapses so its
-/// neighbours close the gap gently.
+/// with crisp 140 ms ease-out motion (0 ms in Instant motion); a leaving slot
+/// collapses smoothly.
 class ScreenSlot extends StatefulWidget {
   final double width;
   final bool enter;
@@ -18,11 +18,6 @@ class ScreenSlot extends StatefulWidget {
 }
 
 class _ScreenSlotState extends State<ScreenSlot> {
-  static final Curve _stillCurve = ClaySpringCurve(
-    ClaySprings.still,
-    settleDuration: const Duration(milliseconds: 450),
-  );
-
   late bool _grown = !widget.enter;
 
   @override
@@ -39,14 +34,9 @@ class _ScreenSlotState extends State<ScreenSlot> {
   Widget build(BuildContext context) {
     final motion = ClayMotion.of(context);
     final bool collapsed = widget.leaving || !_grown;
-    final Curve sizeCurve = !motion.enabled
-        ? _stillCurve
-        : widget.leaving
-        ? ClaySpringCurve.gentle
-        : ClaySpringCurve.bouncy;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 450),
-      curve: sizeCurve,
+      duration: motion.panel,
+      curve: motion.curve,
       alignment: Alignment.centerLeft,
       child: SizedBox(
         width: collapsed ? 0 : widget.width,
@@ -55,16 +45,14 @@ class _ScreenSlotState extends State<ScreenSlot> {
           maxWidth: widget.width,
           fit: OverflowBoxFit.deferToChild,
           alignment: Alignment.centerLeft,
-          // Pure crossfade on the way out (and hidden on the width-0 frame a
-          // new slot starts on), so an eased curve is fine here.
           child: AnimatedOpacity(
             opacity: collapsed ? 0 : 1,
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOutCubic,
+            duration: motion.panel,
+            curve: motion.curve,
             child: AnimatedScale(
-              scale: widget.leaving ? 0.9 : 1,
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeOutCubic,
+              scale: widget.leaving ? 0.94 : 1,
+              duration: motion.panel,
+              curve: motion.curve,
               child: widget.child,
             ),
           ),

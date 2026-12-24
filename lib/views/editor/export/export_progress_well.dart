@@ -65,14 +65,15 @@ class _ClayProgressBarState extends State<_ClayProgressBar> with SingleTickerPro
   @override
   void initState() {
     super.initState();
-    _fill = AnimationController.unbounded(vsync: this, value: widget.progress);
+    _fill = AnimationController(vsync: this, value: widget.progress);
   }
 
   @override
   void didUpdateWidget(_ClayProgressBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.progress != widget.progress) {
-      _fill.springTo(widget.progress, spring: ClayMotion.of(context).gentle);
+      final motion = ClayMotion.of(context);
+      _fill.motionTo(widget.progress, duration: motion.control, curve: motion.curve);
     }
   }
 

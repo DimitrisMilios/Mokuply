@@ -5,6 +5,7 @@ part of 'canvas_element.dart';
 mixin _ElementDrags on State<CanvasElement> {
   JellyController get _jelly;
   AnimationController get _lift;
+  AnimationController? get _maybeLift;
   void _syncHandles();
 
   CanvasActions? get _actions => widget.actions;
@@ -55,8 +56,8 @@ mixin _ElementDrags on State<CanvasElement> {
     _dragStartOffset = widget.offset;
     _lastDragTime = DateTime.now();
     _velocity = Offset.zero;
-    // The selection box lifts (its shadow spreads) while the element is held.
-    _lift.springTo(1, spring: ClayMotion.of(context).snappy);
+    // Lazily create the lift controller only when a drag actually starts.
+    _lift.motionTo(1, duration: ClayMotion.of(context).control, curve: ClayMotion.of(context).curve);
     setState(() => _dragOffset = _dragStartOffset);
     _syncHandles();
   }
@@ -77,7 +78,7 @@ mixin _ElementDrags on State<CanvasElement> {
     final result = _dragOffset;
     widget.onSnap?.call(SnapGuides.none);
     _jelly.settle();
-    _lift.springTo(0, spring: ClayMotion.of(context).bouncy);
+    _maybeLift?.motionTo(0, duration: ClayMotion.of(context).control, curve: ClayMotion.of(context).curve);
     setState(() => _dragOffset = null);
     _syncHandles();
     if (commit && result != null) _actions?.onMove(widget.elementId, result);
