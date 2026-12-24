@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../core/constants/store_specs.dart';
 import '../models/project_template.dart';
-import '../models/template_data.dart';
+import '../models/mockup_screen.dart';
 import 'template_package.dart';
 import 'storage_repository.dart';
 import 'storage_service_stub.dart'
@@ -40,9 +40,9 @@ extension StorageRepositoryPersistence on StorageRepository {
   /// Save the active Draft text metadata to key/value storage and all image
   /// bytes (App Screenshots, Backdrop images, custom image layers) to binary
   /// storage using the same asset-ref zip format as custom Templates.
-  Future<void> saveActiveDraft(List<MockupScreen> screenshots) async {
+  Future<void> saveActiveDraft(List<MockupScreen> screens) async {
     try {
-      final jsonList = screenshots.map((s) => s.toJson()).toList();
+      final jsonList = screens.map((s) => s.toJson()).toList();
       await setString(StorageService.keyActiveDraft, jsonEncode(jsonList));
       final bundle = ProjectTemplate(
         id: 'active_draft',
@@ -50,8 +50,8 @@ extension StorageRepositoryPersistence on StorageRepository {
         category: 'Draft',
         description: '',
         previewGradient: const [],
-        platform: screenshots.isNotEmpty ? screenshots.first.platform : StoreTarget.appStore,
-        initialScreenshots: screenshots,
+        platform: screens.isNotEmpty ? screens.first.platform : StoreTarget.appStore,
+        initialScreenshots: screens,
       );
       await setBytes(StorageService.keyActiveDraftAssets, TemplatePackage.encode(bundle));
     } catch (e) {
@@ -147,12 +147,12 @@ class StorageService {
 
   static const StorageRepository _defaultRepository = PlatformStorageRepository();
 
-  /// Save current active project screenshots to local storage
-  static Future<void> saveActiveDraft(List<TemplateData> screenshots) =>
-      _defaultRepository.saveActiveDraft(screenshots);
+  /// Save current active Project Screens to local storage
+  static Future<void> saveActiveDraft(List<MockupScreen> screens) =>
+      _defaultRepository.saveActiveDraft(screens);
 
-  /// Load current active project screenshots from local storage
-  static Future<List<TemplateData>?> loadActiveDraft() =>
+  /// Load current active Project Screens from local storage
+  static Future<List<MockupScreen>?> loadActiveDraft() =>
       _defaultRepository.loadActiveDraft();
 
   /// Clear active draft
@@ -163,7 +163,7 @@ class StorageService {
   static Future<void> saveCustomTemplates(List<ProjectTemplate> templates) =>
       _defaultRepository.saveCustomTemplates(templates);
 
-  /// Keeps [template] with its images (screenshots, backgrounds, image
+  /// Keeps [template] with its images (App Screenshots, Backdrops, image
   /// layers) in the browser's binary storage, as a template zip.
   /// [saveCustomTemplates] keeps only the text, which fits in localStorage.
   static Future<void> saveTemplateImages(ProjectTemplate template) =>

@@ -11,7 +11,7 @@ mixin _ScreenManagement on _EditorState {
 
   /// Appends a Screen that inherits the look of [sourceIndex], with
   /// placeholder words and no screenshots, and returns its index.
-  int addScreenshot({int sourceIndex = 0}) {
+  int addScreen({int sourceIndex = 0}) {
     final safeSource = sourceIndex.clamp(0, _screens.length - 1);
     _screens.add(_screens[safeSource].asNewScreen());
     _syncNotifiers();
@@ -21,7 +21,7 @@ mixin _ScreenManagement on _EditorState {
 
   /// Removes Screen [index] (keeping at least one) and returns the clamped
   /// index that callers should select.
-  int removeScreenshot(int index, {int currentSelectedIndex = 0}) {
+  int removeScreen(int index, {int currentSelectedIndex = 0}) {
     if (_screens.length <= 1 || !_validIndex(index)) return currentSelectedIndex.clamp(0, _screens.length - 1);
     _screens.removeAt(index);
     _syncNotifiers();
@@ -30,7 +30,7 @@ mixin _ScreenManagement on _EditorState {
   }
 
   /// Inserts a copy of Screen [index] after it and returns the copy's index.
-  int duplicateScreenshot(int index) {
+  int duplicateScreen(int index) {
     if (!_validIndex(index)) return index;
     final source = _screens[index];
     _screens.insert(index + 1, source.copyWith(name: source.name.isEmpty ? '' : '${source.name} copy'));
@@ -45,7 +45,7 @@ mixin _ScreenManagement on _EditorState {
   }
 
   /// Moves Screen [from] to position [to].
-  void moveScreenshot(int from, int to) {
+  void moveScreen(int from, int to) {
     if (!_validIndex(from) || !_validIndex(to) || from == to) return;
     _screens.insert(to, _screens.removeAt(from));
     _syncNotifiers();

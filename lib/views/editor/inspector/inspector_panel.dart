@@ -24,7 +24,7 @@ class InspectorPanel extends StatelessWidget {
         context.select<EditorWorkspaceViewModel, (int, String?, ScreenInspectorSection, bool, bool)>(
       (ws) => (ws.selectedIndex, ws.selectedElementId, ws.screenSection, ws.inspectorCollapsed, ws.layersOpen),
     );
-    final screenCount = context.select<EditorViewModel, int>((vm) => vm.screenshotsCount);
+    final screenCount = context.select<EditorViewModel, int>((vm) => vm.screensCount);
     final editor = context.read<EditorViewModel>();
     final workspace = context.read<EditorWorkspaceViewModel>();
     final motion = ClayMotion.of(context);

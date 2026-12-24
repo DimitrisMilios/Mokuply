@@ -86,7 +86,7 @@ class _ScreenCardState extends State<ScreenCard> {
   @override
   Widget build(BuildContext context) {
     // Only rebuild when this index enters or leaves bounds on structural edits.
-    final inBounds = context.select<EditorViewModel, bool>((vm) => widget.index < vm.screenshotsCount);
+    final inBounds = context.select<EditorViewModel, bool>((vm) => widget.index < vm.screensCount);
     if (!inBounds) return const SizedBox.shrink();
 
     final (selectedId, isActive) = context.select<EditorWorkspaceViewModel, (String?, bool)>(

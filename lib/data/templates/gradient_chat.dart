@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/store_specs.dart';
 import '../../core/layout/layout_anchors.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// One blue-to-magenta gradient that flows across all six screens (each
@@ -16,7 +16,7 @@ ProjectTemplate gradientChatTemplate() {
     description: 'A blue-to-magenta gradient that flows across all six screens, light captions and frameless phones.',
     previewGradient: const [Color(0xFF3552D6), Color(0xFF9E50D9), Color(0xFFE5508A)],
     previewImage: 'assets/template_previews/gradient_chat.webp',
-    platform: TargetPlatformType.googlePlay,
+    platform: StoreTarget.googlePlay,
     initialScreenshots: [
       _ChatScreen.opening(),
       _ChatScreen.centred(1, 'Bring your style\nto every chat'),
@@ -51,7 +51,7 @@ class _ChatScreen {
 
   /// Screen 1: three short lines, left-aligned and slightly translucent,
   /// over a large phone cropped by the bottom edge.
-  static TemplateData opening() {
+  static MockupScreen opening() {
     const text = 'Fast.\nFun.\nPersonal.';
     const size = 148.0;
     return _screen(
@@ -69,7 +69,7 @@ class _ChatScreen {
 
   /// Screens 2–6: a centred two-line caption over a phone whose top sits at
   /// 577 px, cropped by the bottom edge.
-  static TemplateData centred(int screen, String text) => _screen(
+  static MockupScreen centred(int screen, String text) => _screen(
         screen,
         text: text,
         size: captionSize,
@@ -81,7 +81,7 @@ class _ChatScreen {
         phoneOffsetY: -5,
       );
 
-  static TemplateData _screen(
+  static MockupScreen _screen(
     int screen, {
     required String text,
     required double size,
@@ -92,8 +92,8 @@ class _ChatScreen {
     required double phoneScale,
     required double phoneOffsetY,
   }) {
-    return TemplateData(
-      platform: TargetPlatformType.googlePlay,
+    return MockupScreen(
+      platform: StoreTarget.googlePlay,
       titleText: text,
       subtitleText: '',
       titleFont: font,

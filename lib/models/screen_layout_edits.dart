@@ -3,7 +3,7 @@ import 'dart:ui' show Color;
 import '../core/constants/store_specs.dart';
 import 'canvas_device_item.dart';
 import 'element_kind.dart';
-import 'template_data.dart';
+import 'mockup_screen.dart';
 
 /// Phone placement applied by a layout preset.
 class LayoutPreset {
@@ -24,9 +24,9 @@ class LayoutPreset {
 }
 
 /// Pure screen-wide edits: layout presets, resets, style copies and new screens.
-extension ScreenLayoutEdits on TemplateData {
+extension ScreenLayoutEdits on MockupScreen {
   /// Applies layout [mode] and its phone placement to every frame.
-  TemplateData withLayout(LayoutMode mode) {
+  MockupScreen withLayout(LayoutMode mode) {
     final preset = LayoutPreset.of(mode);
     return copyWith(
       layoutMode: mode,
@@ -42,7 +42,7 @@ extension ScreenLayoutEdits on TemplateData {
 
   /// Puts every frame and both headlines back at their default position,
   /// size and tilt.
-  TemplateData withResetPositions() {
+  MockupScreen withResetPositions() {
     return copyWith(
       devices: [for (final d in effectiveDevices) d.copyWith(offsetX: 0.0, offsetY: 0.0, rotation: 0.0, scale: 0.92)],
       deviceOffsetX: 0.0,
@@ -58,7 +58,7 @@ extension ScreenLayoutEdits on TemplateData {
 
   /// A new screen with this screen's look (layout, background, typography and
   /// frames), placeholder words and no screenshots, images or extra text.
-  TemplateData asNewScreen() {
+  MockupScreen asNewScreen() {
     return copyWith(
       name: '',
       titleText: 'New headline',
@@ -79,7 +79,7 @@ extension ScreenLayoutEdits on TemplateData {
   /// This screen restyled like [source]: layout, background, typography,
   /// frame style, positions, sizes and tilts. Words, screenshots, images and
   /// extra text stay. Frames pair up by position; no frame is added.
-  TemplateData withStyleOf(TemplateData source) {
+  MockupScreen withStyleOf(MockupScreen source) {
     final srcDevices = source.effectiveDevices;
     final targetDevices = effectiveDevices;
     final styled = <CanvasDeviceItem>[
@@ -131,14 +131,14 @@ extension ScreenLayoutEdits on TemplateData {
   // --- Background ---
   // Picking a backdrop replaces the whole backdrop, including a template's band.
 
-  TemplateData withGradientPreset(int index) => copyWith(
+  MockupScreen withGradientPreset(int index) => copyWith(
     selectedGradientIndex: index,
     customBackgroundColor: () => null,
     customGradientColors: () => null,
     backgroundBandColor: () => null,
   );
 
-  TemplateData withSolidBackground(Color color) => copyWith(
+  MockupScreen withSolidBackdrop(Color color) => copyWith(
     customBackgroundColor: () => color,
     customGradientColors: () => null,
     backgroundBandColor: () => null,

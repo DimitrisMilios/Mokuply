@@ -38,9 +38,6 @@ enum StoreTarget {
       this == StoreTarget.appStore ? StoreTarget.googlePlay : StoreTarget.appStore;
 }
 
-/// Temporary backward-compatible alias during the #20 expand-contract rename.
-typedef TargetPlatformType = StoreTarget;
-
 /// The single, store-independent coordinate system every screen is designed in.
 ///
 /// It matches the Apple App Store 6.9" canvas so the Apple export is a 1:1

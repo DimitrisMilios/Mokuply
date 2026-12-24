@@ -61,7 +61,7 @@ class AppNavigationViewModel extends ChangeNotifier {
   /// Leaves the editor: flushes the active Draft and notifies Library once.
   Future<void> goBackToHome() async {
     await _editor.flushDraft();
-    _library?.recordSavedDraft(_editor.screenshots);
+    _library?.recordSavedDraft(_editor.screens);
     _isHomeScreen = true;
     notifyListeners();
   }

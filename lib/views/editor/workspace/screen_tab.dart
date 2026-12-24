@@ -134,7 +134,7 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
   Future<void> _openMenu(BuildContext anchor) async {
     final editor = _editor;
     final workspace = _workspace;
-    final action = await showScreenTabMenu(anchor: anchor, index: widget.index, screenCount: editor.screenshotsCount);
+    final action = await showScreenTabMenu(anchor: anchor, index: widget.index, screenCount: editor.screensCount);
     if (!mounted || action == null) return;
     switch (action) {
       case ScreenTabAction.rename:
@@ -150,7 +150,7 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final inBounds = context.select<EditorViewModel, bool>((vm) => widget.index < vm.screenshotsCount);
+    final inBounds = context.select<EditorViewModel, bool>((vm) => widget.index < vm.screensCount);
     final selected = context.select<EditorWorkspaceViewModel, bool>((ws) => ws.selectedIndex == widget.index);
     _syncSelection(selected && !widget.previewing);
 
@@ -160,7 +160,7 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
         child: ClayPressable(
           onTap: widget.previewing
               ? null
-              : () => _workspace.selectScreenshot(widget.index, maxCount: _editor.screenshotsCount),
+              : () => _workspace.selectScreen(widget.index, maxCount: _editor.screensCount),
           enabled: !widget.previewing && !_editing,
           builder: (context, hover, press, _) => AnimatedBuilder(
             animation: _sel,

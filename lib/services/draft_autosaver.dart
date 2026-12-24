@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../models/template_data.dart';
+import '../models/mockup_screen.dart';
 import 'storage_service.dart';
 
 /// Saves the open project to browser storage shortly after the last change.
@@ -19,13 +19,13 @@ class DraftAutosaver {
 
   /// Saves [screens] once no further change arrives within [delay]. The
   /// callback is read when the timer fires, so the latest state is saved.
-  void schedule(List<TemplateData> Function() screens) {
+  void schedule(List<MockupScreen> Function() screens) {
     _pending = screens;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(flush()));
   }
 
-  List<TemplateData> Function()? _pending;
+  List<MockupScreen> Function()? _pending;
 
   /// Saves a scheduled draft right away (leaving the editor).
   Future<void> flush() async {

@@ -70,8 +70,8 @@ class ScreenTabsRow extends StatelessWidget {
                     onPressed: () {
                       final editor = context.read<EditorViewModel>();
                       final workspace = context.read<EditorWorkspaceViewModel>();
-                      final newIdx = editor.addScreenshot(sourceIndex: workspace.selectedIndex);
-                      workspace.selectScreenshot(newIdx, maxCount: editor.screenshotsCount);
+                      final newIdx = editor.addScreen(sourceIndex: workspace.selectedIndex);
+                      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
                     },
                   ),
                 ),

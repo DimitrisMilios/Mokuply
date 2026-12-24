@@ -59,8 +59,8 @@ abstract class _EditorState extends ChangeNotifier {
   late List<ValueNotifier<MockupScreen>> _screenNotifiers;
 
   /// All Screens, read-only.
-  List<MockupScreen> get screenshots => List.unmodifiable(_screens);
-  int get screenshotsCount => _screens.length;
+  List<MockupScreen> get screens => List.unmodifiable(_screens);
+  int get screensCount => _screens.length;
 
   /// Screen [index] without copying the list (cheap for selectors).
   MockupScreen screenAt(int index) => _screens[index];

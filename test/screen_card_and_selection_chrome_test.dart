@@ -23,7 +23,7 @@ void main() {
         ws.dispose();
         vm.dispose();
       });
-      ws.selectScreenshot(0);
+      ws.selectScreen(0);
 
       await tester.pumpWidget(
         MultiProvider(
@@ -35,7 +35,7 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: ScreenCard(index: 0, store: TargetPlatformType.appStore, previewing: false),
+                child: ScreenCard(index: 0, store: StoreTarget.appStore, previewing: false),
               ),
             ),
           ),
@@ -74,8 +74,8 @@ void main() {
       );
 
       // Deselecting screen 0 must NOT change the shadow blurRadius.
-      if (vm.screenshotsCount > 1) {
-        ws.selectScreenshot(1);
+      if (vm.screensCount > 1) {
+        ws.selectScreen(1);
         await tester.pump();
         final unselectedShadow =
             ((tester.widget<Container>(cardContainerFinder).decoration as BoxDecoration).boxShadow!).single;

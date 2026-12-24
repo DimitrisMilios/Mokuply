@@ -125,7 +125,7 @@ class LibraryViewModel extends ChangeNotifier {
       category: _fallback(category, 'Custom'),
       description: _fallback(description, 'User-created template'),
       platform: _activeStore,
-      screenshots: _editor.screenshots,
+      screens: _editor.screens,
     );
   }
 
@@ -141,7 +141,7 @@ class LibraryViewModel extends ChangeNotifier {
       description: _fallback(description, 'User-created template'),
       previewGradient: const [Color(0xFFEFF6FF), Color(0xFFDBEAFE), Color(0xFF3B82F6)],
       platform: _activeStore,
-      initialScreenshots: _editor.screenshots,
+      initialScreenshots: _editor.screens,
     );
   }
 

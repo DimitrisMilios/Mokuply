@@ -101,8 +101,8 @@ void main() {
     // Editing Screens repeatedly must NEVER notify LibraryViewModel.
     editor.setTitleText(0, 'Edit 1');
     editor.setTitleText(0, 'Edit 2');
-    editor.addScreenshot(sourceIndex: 0);
-    editor.removeScreenshot(editor.screenshotsCount - 1);
+    editor.addScreen(sourceIndex: 0);
+    editor.removeScreen(editor.screensCount - 1);
     expect(libraryNotifications, 0);
 
     // Leaving the editor flushes Draft to storage and notifies Library ONCE.
@@ -116,7 +116,7 @@ void main() {
     expect(persisted!.first.titleText, 'Edit 2');
 
     // Resuming restores the Draft and resets workspace selection.
-    workspace.selectScreenshot(1);
+    workspace.selectScreen(1);
     nav.restoreSavedDraft();
     expect(nav.isHomeScreen, isFalse);
     expect(workspace.selectedIndex, 0);

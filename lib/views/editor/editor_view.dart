@@ -66,7 +66,7 @@ class _EditorViewState extends State<EditorView> with TickerProviderStateMixin {
     if (_viewportSize.isEmpty) return;
     final editor = context.read<EditorViewModel>();
     final workspace = context.read<EditorWorkspaceViewModel>();
-    final content = WorkspaceLayout.contentSize(screenCount: editor.screenshotsCount, rows: workspace.visibleStores);
+    final content = WorkspaceLayout.contentSize(screenCount: editor.screensCount, rows: workspace.visibleStores);
     _viewport.fit(content, _visibleRegion, motion: animate ? ClayMotion.of(context) : null);
   }
 

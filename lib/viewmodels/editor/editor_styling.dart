@@ -21,12 +21,12 @@ mixin _Styling on _EditorState {
     _replaceScreen(screenIndex, _screens[screenIndex].withGradientPreset(index));
   }
 
-  void setCustomBackgroundColor(int screenIndex, Color color) {
+  void setCustomBackdropColor(int screenIndex, Color color) {
     if (!_validIndex(screenIndex)) return;
-    _replaceScreen(screenIndex, _screens[screenIndex].withSolidBackground(color));
+    _replaceScreen(screenIndex, _screens[screenIndex].withSolidBackdrop(color));
   }
 
-  void setCustomBackgroundImage(int screenIndex, Uint8List? bytes) {
+  void setCustomBackdropImage(int screenIndex, Uint8List? bytes) {
     if (!_validIndex(screenIndex)) return;
     _replaceScreen(screenIndex, _screens[screenIndex].copyWith(customBackgroundImageBytes: () => bytes));
   }
@@ -45,12 +45,12 @@ mixin _Styling on _EditorState {
     if (!_validIndex(screenIndex)) return;
     _replaceScreen(
       screenIndex,
-      _screens[screenIndex].copyWith(customBackgroundImageBytes: () => null).withSolidBackground(color),
+      _screens[screenIndex].copyWith(customBackgroundImageBytes: () => null).withSolidBackdrop(color),
     );
   }
 
-  Future<void> pickCustomBackgroundImage(int screenIndex) async {
+  Future<void> pickCustomBackdropImage(int screenIndex) async {
     final bytes = await _filePicker.pickImageBytes();
-    if (bytes != null) setCustomBackgroundImage(screenIndex, bytes);
+    if (bytes != null) setCustomBackdropImage(screenIndex, bytes);
   }
 }

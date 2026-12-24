@@ -7,7 +7,7 @@ import '../../models/element_kind.dart';
 import '../../models/mockup_screen.dart';
 
 /// Sections of the screen inspector shown when no element is selected.
-enum ScreenInspectorSection { layout, background }
+enum ScreenInspectorSection { layout, backdrop }
 
 /// Whether Ctrl+D duplicates the selected freeform element or the whole screen.
 enum DuplicateTarget { element, screen }
@@ -228,7 +228,7 @@ class EditorWorkspaceViewModel extends ChangeNotifier {
 
   void selectElementOn(int index, String? id) => activateScreenElement(index, _activeStore, id);
 
-  void selectScreenshot(int index, {int? maxCount}) {
+  void selectScreen(int index, {int? maxCount}) {
     if (index < 0 || (maxCount != null && index >= maxCount) || index == _selectedIndex) return;
     _selectedIndex = index;
     _clearSelection();
