@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../services/template_code_generator.dart';
-import '../../../viewmodels/editor/editor_viewmodel.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'template_dialog_parts.dart';
@@ -42,13 +40,10 @@ class _TemplateBuilderDialogState extends State<TemplateBuilderDialog> {
   String get _descriptionText => _or(_description, 'User-created template');
 
   String _snippet() {
-    final vm = context.read<EditorViewModel>();
-    return TemplateCodeGenerator.generate(
-      title: _title.text.trim(),
-      category: _category.text.trim(),
-      description: _description.text.trim(),
-      platform: vm.platform,
-      screenshots: vm.screenshots,
+    return context.read<LibraryViewModel>().generateTemplateSnippet(
+      title: _title.text,
+      category: _category.text,
+      description: _description.text,
     );
   }
 

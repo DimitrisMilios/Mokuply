@@ -61,7 +61,7 @@ mixin _ScreenManagement on _EditorState, _Selection {
   void resetToDefaults() {
     _screens = List.of(BuiltInTemplates.resetSet.initialScreenshots);
     _selectScreenSilently(0);
-    notifyListeners();
+    _changed();
   }
 
   void _selectScreenSilently(int index) {
