@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'desktop_saver.dart';
 // Browser download is only compiled in on the web; the stub keeps VM builds
-// (desktop and `flutter test`) free of dart:html.
-import 'web_downloader_stub.dart' if (dart.library.html) 'web_downloader_web.dart';
+// (desktop and `flutter test`) free of browser APIs.
+import 'web_downloader_stub.dart' if (dart.library.js_interop) 'web_downloader_web.dart';
 
 /// Injectable interface for saving or downloading generated files.
 abstract interface class DownloadService {

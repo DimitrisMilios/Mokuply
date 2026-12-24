@@ -172,12 +172,34 @@ class _PreviewTray extends StatelessWidget {
     return Transform.scale(
       scale: zoom,
       alignment: Alignment.topCenter,
-      child: Image.asset(
-        asset,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final dpr = MediaQuery.devicePixelRatioOf(context);
+          final double targetWidth = constraints.hasBoundedWidth && constraints.maxWidth > 0
+              ? constraints.maxWidth
+              : 0;
+          final double targetHeight = constraints.hasBoundedHeight && constraints.maxHeight > 0
+              ? constraints.maxHeight
+              : height;
+          // Decode along the axis that governs cover fit so the strip's
+          // aspect ratio is preserved while capping decoded pixels to display size.
+          final bool widthDominates = targetWidth >= targetHeight * 2.7;
+          final int? cacheWidth = widthDominates && targetWidth > 0
+              ? (targetWidth * dpr).round().clamp(1, 2000)
+              : null;
+          final int? cacheHeight = cacheWidth == null && targetHeight > 0
+              ? (targetHeight * dpr).round().clamp(1, 728)
+              : null;
+          return Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            cacheWidth: cacheWidth,
+            cacheHeight: cacheHeight,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          );
+        },
       ),
     );
   }

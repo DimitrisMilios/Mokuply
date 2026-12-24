@@ -1,1 +1,1 @@
-export 'css_spinner_stub.dart' if (dart.library.html) 'css_spinner_web.dart';
+export 'css_spinner_stub.dart' if (dart.library.js_interop) 'css_spinner_web.dart';

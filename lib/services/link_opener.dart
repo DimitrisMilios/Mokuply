@@ -1,4 +1,4 @@
-import 'link_opener_stub.dart' if (dart.library.html) 'link_opener_web.dart';
+import 'link_opener_stub.dart' if (dart.library.js_interop) 'link_opener_web.dart';
 
 /// Injectable interface for opening external URLs (GitHub, docs, policies).
 abstract interface class ExternalLinkService {
