@@ -7,7 +7,6 @@ import '../../../models/template_data.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
 import '../../../widgets/canvas/canvas_actions.dart';
 import '../../../widgets/canvas/canvas_mockup_widget.dart';
-import '../../../widgets/clay/clay.dart';
 import 'workspace_layout.dart';
 
 /// One screen of one store row on the workspace strip.
@@ -20,9 +19,6 @@ class ScreenCard extends StatelessWidget {
   final bool previewing;
 
   const ScreenCard({super.key, required this.index, required this.store, required this.previewing});
-
-  /// Spring shape used when the OS asks for reduced motion (no overshoot).
-  static final Curve _stillCurve = ClaySpringCurve(ClaySprings.still);
 
   @override
   Widget build(BuildContext context) {
@@ -37,30 +33,28 @@ class ScreenCard extends StatelessWidget {
 
     final bool isSelected = isActive && !previewing;
     final double width = WorkspaceLayout.cardWidthFor(store);
-    final Curve liftCurve = ClayMotion.of(context).enabled ? ClaySpringCurve.bouncy : _stillCurve;
 
     return Listener(
       onPointerDown: previewing ? null : (_) => _activate(context.read<EditorViewModel>(), isActive),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 500),
-        curve: liftCurve,
-        // 2px per side = 4px between neighbouring screens, so the strip reads
-        // as one continuous store listing.
-        margin: const EdgeInsets.symmetric(horizontal: WorkspaceLayout.cardGap / 2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-          // No border: the selected card floats higher instead.
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.clayShadow.withValues(alpha: isSelected ? 0.24 : 0.12),
-              blurRadius: isSelected ? 40 : 20,
-              offset: Offset(0, isSelected ? 20 : 12),
-            ),
-          ],
-        ),
-        // Each screen repaints on its own, so dragging on one card never
-        // re-records the others.
-        child: RepaintBoundary(
+      // Each screen and its outer shadow repaint on their own, so selection
+      // and edits never invalidate neighbouring cards or the workspace strip.
+      child: RepaintBoundary(
+        child: Container(
+          // 2px per side = 4px between neighbouring screens, so the strip reads
+          // as one continuous store listing.
+          margin: const EdgeInsets.symmetric(horizontal: WorkspaceLayout.cardGap / 2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+            // No border and constant blurRadius (ADR-0001): selection changes
+            // shadow opacity and offset only, never animating blurRadius.
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.clayShadow.withValues(alpha: isSelected ? 0.24 : 0.12),
+                blurRadius: 24,
+                offset: Offset(0, isSelected ? 18 : 10),
+              ),
+            ],
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
             child: CanvasMockupWidget(

@@ -43,11 +43,13 @@ class SelectionOutline extends StatelessWidget {
                 color: highlighted ? AppColors.gold.withValues(alpha: 0.05) : Colors.transparent,
                 boxShadow: t > 0.01
                     ? [
+                        // Keep blurRadius constant across drag frames so the
+                        // shadow cache stays warm; animate opacity only (ADR-0001).
                         BoxShadow(
-                          color: AppColors.clayShadow.withValues(alpha: 0.18 * t),
-                          blurRadius: 26 * unit * t,
-                          spreadRadius: 2 * unit * t,
-                          offset: Offset(0, 10 * unit * t),
+                          color: AppColors.clayShadow.withValues(alpha: (0.18 * t).clamp(0.0, 1.0)),
+                          blurRadius: 18 * unit,
+                          spreadRadius: 0,
+                          offset: Offset(0, 8 * unit),
                         ),
                       ]
                     : null,
