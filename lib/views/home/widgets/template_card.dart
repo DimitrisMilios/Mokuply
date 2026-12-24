@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../models/project_template.dart';
-import '../../../viewmodels/library_viewmodel.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 
 /// Template card: a clay card with a sunken preview tray holding six tiny
@@ -25,7 +25,7 @@ class TemplateCard extends StatelessWidget {
   static const double _previewHeight = 140;
   static const double _hoverTiltRad = 2 * math.pi / 180;
 
-  void _use(BuildContext context) => context.read<LibraryViewModel>().openTemplate(template);
+  void _use(BuildContext context) => context.read<AppNavigationViewModel>().openTemplate(template);
 
   @override
   Widget build(BuildContext context) {
@@ -172,12 +172,34 @@ class _PreviewTray extends StatelessWidget {
     return Transform.scale(
       scale: zoom,
       alignment: Alignment.topCenter,
-      child: Image.asset(
-        asset,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final dpr = MediaQuery.devicePixelRatioOf(context);
+          final double targetWidth = constraints.hasBoundedWidth && constraints.maxWidth > 0
+              ? constraints.maxWidth
+              : 0;
+          final double targetHeight = constraints.hasBoundedHeight && constraints.maxHeight > 0
+              ? constraints.maxHeight
+              : height;
+          // Decode along the axis that governs cover fit so the strip's
+          // aspect ratio is preserved while capping decoded pixels to display size.
+          final bool widthDominates = targetWidth >= targetHeight * 2.7;
+          final int? cacheWidth = widthDominates && targetWidth > 0
+              ? (targetWidth * dpr).round().clamp(1, 2000)
+              : null;
+          final int? cacheHeight = cacheWidth == null && targetHeight > 0
+              ? (targetHeight * dpr).round().clamp(1, 728)
+              : null;
+          return Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            cacheWidth: cacheWidth,
+            cacheHeight: cacheHeight,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          );
+        },
       ),
     );
   }

@@ -12,6 +12,7 @@ class RealisticPhoneFrame extends StatelessWidget {
   final double deviceHeight;
   final double scale;
   final bool hasShadow;
+  final bool isExporting;
   final Widget screenshotWidget;
 
   const RealisticPhoneFrame({
@@ -21,6 +22,7 @@ class RealisticPhoneFrame extends StatelessWidget {
     required this.deviceHeight,
     required this.scale,
     required this.hasShadow,
+    this.isExporting = false,
     required this.screenshotWidget,
   });
 
@@ -36,22 +38,33 @@ class RealisticPhoneFrame extends StatelessWidget {
     final double innerCornerRadius = math.max(outerCornerRadius - inset * 0.7, 6 * scale);
     final double buttonWidth = DeviceFrameWidget.buttonGutterDesign * scale;
 
-    final List<BoxShadow> shadows = hasShadow
-        ? [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 40 * scale,
-              spreadRadius: 4 * scale,
-              offset: Offset(0, 24 * scale),
-            ),
-            BoxShadow(
-              color: skin.glowColor.withValues(alpha: 0.22),
-              blurRadius: 80 * scale,
-              spreadRadius: 12 * scale,
-              offset: Offset(0, 34 * scale),
-            ),
-          ]
-        : const [];
+    // Export preserves full-quality dual chassis shadows; live preview uses a
+    // single lightweight shadow (ADR-0001).
+    final List<BoxShadow> shadows = !hasShadow
+        ? const []
+        : isExporting
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 40 * scale,
+                  spreadRadius: 4 * scale,
+                  offset: Offset(0, 24 * scale),
+                ),
+                BoxShadow(
+                  color: skin.glowColor.withValues(alpha: 0.22),
+                  blurRadius: 80 * scale,
+                  spreadRadius: 12 * scale,
+                  offset: Offset(0, 34 * scale),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.32),
+                  blurRadius: 20 * scale,
+                  spreadRadius: 0,
+                  offset: Offset(0, 12 * scale),
+                ),
+              ];
 
     return SizedBox(
       width: deviceWidth + (buttonWidth * 2),
@@ -72,6 +85,7 @@ class RealisticPhoneFrame extends StatelessWidget {
                 isLeft: button.isLeft,
                 colors: skin.buttonColors,
                 scale: scale,
+                hasShadow: isExporting,
               ),
             ),
 
@@ -123,7 +137,7 @@ class RealisticPhoneFrame extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                skin.buildCameraCutout(scale),
+                                skin.buildCameraCutout(scale, isExporting: isExporting),
                               ],
                             ),
                           ),
@@ -182,6 +196,7 @@ class SideButton extends StatelessWidget {
   final bool isLeft;
   final List<Color> colors;
   final double scale;
+  final bool hasShadow;
 
   const SideButton({
     super.key,
@@ -190,6 +205,7 @@ class SideButton extends StatelessWidget {
     required this.isLeft,
     required this.colors,
     required this.scale,
+    this.hasShadow = true,
   });
 
   @override
@@ -203,13 +219,15 @@ class SideButton extends StatelessWidget {
           right: !isLeft ? Radius.circular(4 * scale) : Radius.zero,
         ),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 4 * scale,
-            offset: Offset((isLeft ? -2 : 2) * scale, 2 * scale),
-          ),
-        ],
+        boxShadow: hasShadow
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  blurRadius: 4 * scale,
+                  offset: Offset((isLeft ? -2 : 2) * scale, 2 * scale),
+                ),
+              ]
+            : null,
       ),
     );
   }

@@ -1,10 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/store_specs.dart';
+import 'mockup_screen.dart';
 import 'template_assets.dart';
-import 'template_data.dart';
 
 /// A named set of screens shown in the template gallery: a built-in starter
 /// (see `BuiltInTemplates`) or one the user saved or imported.
+@immutable
 class ProjectTemplate {
   final String id;
   final String title;
@@ -16,8 +18,8 @@ class ProjectTemplate {
   /// Built-in templates only; saved and imported ones fall back to the
   /// gradient tray, so it is not serialised.
   final String? previewImage;
-  final TargetPlatformType platform;
-  final List<TemplateData> initialScreenshots;
+  final StoreTarget platform;
+  final List<MockupScreen> initialScreenshots;
 
   const ProjectTemplate({
     required this.id,
@@ -52,15 +54,40 @@ class ProjectTemplate {
               ?.map((c) => Color(c as int))
               .toList() ??
           const [Color(0xFFEFF6FF), Color(0xFFDBEAFE), Color(0xFF3B82F6)],
-      platform: TargetPlatformType.values.firstWhere(
+      platform: StoreTarget.values.firstWhere(
         (e) => e.name == json['platform'],
-        orElse: () => TargetPlatformType.appStore,
+        orElse: () => StoreTarget.appStore,
       ),
       initialScreenshots: (json['initialScreenshots'] as List?)
-              ?.map((s) => TemplateData.fromJson(s as Map<String, dynamic>, assets: assets))
+              ?.map((s) => MockupScreen.fromJson(s as Map<String, dynamic>, assets: assets))
               .toList() ??
           const [],
     );
   }
 
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectTemplate &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          category == other.category &&
+          description == other.description &&
+          listEquals(previewGradient, other.previewGradient) &&
+          previewImage == other.previewImage &&
+          platform == other.platform &&
+          listEquals(initialScreenshots, other.initialScreenshots);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        title,
+        category,
+        description,
+        Object.hashAll(previewGradient),
+        previewImage,
+        platform,
+        Object.hashAll(initialScreenshots),
+      );
 }

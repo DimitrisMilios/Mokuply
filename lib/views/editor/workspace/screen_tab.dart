@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../models/mockup_screen.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'screen_tab_menu.dart';
 import 'screen_tab_pill.dart';
@@ -36,10 +37,9 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode(debugLabel: 'screen-tab-name');
-  final JellyController _jelly = JellyController();
 
   /// 0 flat, 1 raised clay pill.
-  late final AnimationController _sel = AnimationController.unbounded(vsync: this, value: 0);
+  late final AnimationController _sel = AnimationController(vsync: this, value: 0);
   bool? _wasSelected;
 
   bool _editing = false;
@@ -47,17 +47,13 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
   DateTime? _editingSince;
   Timer? _blurTimer;
 
-  EditorViewModel get _vm => context.read<EditorViewModel>();
+  EditorViewModel get _editor => context.read<EditorViewModel>();
+  EditorWorkspaceViewModel get _workspace => context.read<EditorWorkspaceViewModel>();
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(_onFocusChanged);
-    if (widget.enter) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _jelly.wobble(radians: 4 * math.pi / 180);
-      });
-    }
   }
 
   @override
@@ -69,13 +65,13 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  /// Springs the pill up or down when the selection changes.
+  /// Animates the pill up or down when the selection changes.
   void _syncSelection(bool selected) {
     if (_wasSelected == null) {
       _sel.value = selected ? 1 : 0;
     } else if (selected != _wasSelected) {
       final motion = ClayMotion.of(context);
-      _sel.springTo(selected ? 1 : 0, spring: selected ? motion.bouncy : motion.snappy);
+      _sel.motionTo(selected ? 1 : 0, duration: motion.control, curve: motion.curve);
     }
     _wasSelected = selected;
   }
@@ -95,7 +91,7 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   void _startEditing() {
     if (_editing) return;
-    _controller.text = _vm.screenAt(widget.index).name;
+    _controller.text = _editor.screenAt(widget.index).name;
     _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
     _editingSince = DateTime.now();
     setState(() => _editing = true);
@@ -131,13 +127,14 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   void _commit() {
     if (!_editing) return;
-    _vm.setScreenName(widget.index, _controller.text);
+    _editor.setScreenName(widget.index, _controller.text);
     setState(() => _editing = false);
   }
 
   Future<void> _openMenu(BuildContext anchor) async {
-    final vm = _vm;
-    final action = await showScreenTabMenu(anchor: anchor, index: widget.index, screenCount: vm.screenshotsCount);
+    final editor = _editor;
+    final workspace = _workspace;
+    final action = await showScreenTabMenu(anchor: anchor, index: widget.index, screenCount: editor.screensCount);
     if (!mounted || action == null) return;
     switch (action) {
       case ScreenTabAction.rename:
@@ -145,7 +142,7 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
       case ScreenTabAction.delete:
         widget.onDelete(widget.index);
       default:
-        runScreenTabAction(context, vm, action, widget.index);
+        runScreenTabAction(context, editor, workspace, action, widget.index);
     }
   }
 
@@ -153,29 +150,38 @@ class _ScreenTabState extends State<ScreenTab> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final (name, selected) = context.select<EditorViewModel, (String, bool)>(
-      (vm) => widget.index < vm.screenshotsCount
-          ? (vm.screenNameAt(widget.index), vm.selectedIndex == widget.index)
-          : ('', false),
-    );
+    final inBounds = context.select<EditorViewModel, bool>((vm) => widget.index < vm.screensCount);
+    final selected = context.select<EditorWorkspaceViewModel, bool>((ws) => ws.selectedIndex == widget.index);
     _syncSelection(selected && !widget.previewing);
 
-    return Listener(
-      onPointerDown: widget.previewing || _editing ? null : (_) => _onPointerDown(),
-      child: ClayPressable(
-        onTap: widget.previewing ? null : () => _vm.selectScreenshot(widget.index),
-        enabled: !widget.previewing && !_editing,
-        squash: 0.04,
-        jelly: _jelly,
-        builder: (context, hover, press, _) => AnimatedBuilder(
-          animation: _sel,
-          builder: (context, _) => ScreenTabPill(
-            index: widget.index,
-            hover: hover,
-            press: press,
-            selection: _sel.value,
-            label: (fg) => _editing ? _nameField(fg) : _nameText(name, fg),
-            trailing: widget.previewing ? null : _menuButton,
+    return RepaintBoundary(
+      child: Listener(
+        onPointerDown: widget.previewing || _editing ? null : (_) => _onPointerDown(),
+        child: ClayPressable(
+          onTap: widget.previewing
+              ? null
+              : () => _workspace.selectScreen(widget.index, maxCount: _editor.screensCount),
+          enabled: !widget.previewing && !_editing,
+          builder: (context, hover, press, _) => AnimatedBuilder(
+            animation: _sel,
+            builder: (context, _) => ScreenTabPill(
+              index: widget.index,
+              hover: hover,
+              press: press,
+              selection: _sel.value,
+              label: (fg) {
+                if (_editing) return _nameField(fg);
+                if (!inBounds) return _nameText('', fg);
+                return ValueListenableBuilder<MockupScreen>(
+                  valueListenable: _editor.screenListenable(widget.index),
+                  builder: (_, screen, _) {
+                    final raw = screen.name.trim();
+                    return _nameText(raw.isEmpty ? 'Screen ${widget.index + 1}' : raw, fg);
+                  },
+                );
+              },
+              trailing: widget.previewing ? null : _menuButton,
+            ),
           ),
         ),
       ),

@@ -33,21 +33,21 @@ class CanvasDeviceItem {
   });
 
   /// Screenshot rendered for [platform], falling back to the other store's image.
-  Uint8List? screenshotFor(TargetPlatformType platform) {
-    return platform == TargetPlatformType.appStore
+  Uint8List? screenshotFor(StoreTarget platform) {
+    return platform == StoreTarget.appStore
         ? (iosScreenshotBytes ?? androidScreenshotBytes)
         : (androidScreenshotBytes ?? iosScreenshotBytes);
   }
 
   /// True when a screenshot was uploaded specifically for [platform].
-  bool hasOwnScreenshotFor(TargetPlatformType platform) {
-    return platform == TargetPlatformType.appStore ? iosScreenshotBytes != null : androidScreenshotBytes != null;
+  bool hasOwnScreenshotFor(StoreTarget platform) {
+    return platform == StoreTarget.appStore ? iosScreenshotBytes != null : androidScreenshotBytes != null;
   }
 
   bool get hasAnyScreenshot => iosScreenshotBytes != null || androidScreenshotBytes != null;
 
-  CanvasDeviceItem withScreenshotFor(TargetPlatformType platform, Uint8List? bytes) {
-    return platform == TargetPlatformType.appStore
+  CanvasDeviceItem withScreenshotFor(StoreTarget platform, Uint8List? bytes) {
+    return platform == StoreTarget.appStore
         ? copyWith(iosScreenshotBytes: () => bytes)
         : copyWith(androidScreenshotBytes: () => bytes);
   }
@@ -114,8 +114,8 @@ class CanvasDeviceItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           frameStyle == other.frameStyle &&
-          iosScreenshotBytes == other.iosScreenshotBytes &&
-          androidScreenshotBytes == other.androidScreenshotBytes &&
+          listEquals(iosScreenshotBytes, other.iosScreenshotBytes) &&
+          listEquals(androidScreenshotBytes, other.androidScreenshotBytes) &&
           scale == other.scale &&
           offsetX == other.offsetX &&
           offsetY == other.offsetY &&
@@ -126,8 +126,8 @@ class CanvasDeviceItem {
   int get hashCode => Object.hash(
         id,
         frameStyle,
-        iosScreenshotBytes,
-        androidScreenshotBytes,
+        hashBytes(iosScreenshotBytes),
+        hashBytes(androidScreenshotBytes),
         scale,
         offsetX,
         offsetY,

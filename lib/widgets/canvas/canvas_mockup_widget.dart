@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/store_specs.dart';
 import '../../core/layout/canvas_geometry.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'canvas_actions.dart';
 import 'design_layer.dart';
 
@@ -13,7 +13,10 @@ import 'design_layer.dart';
 /// [actions] (editor only) the elements are hoverable, selectable,
 /// draggable, resizable and rotatable.
 class CanvasMockupWidget extends StatelessWidget {
-  final TemplateData data;
+  final MockupScreen data;
+
+  /// Store being rendered (overrides `data.platform` without cloning).
+  final StoreTarget store;
   final Size canvasSize;
   final bool isExporting;
 
@@ -27,6 +30,7 @@ class CanvasMockupWidget extends StatelessWidget {
   const CanvasMockupWidget({
     super.key,
     required this.data,
+    required this.store,
     required this.canvasSize,
     this.isExporting = false,
     this.actions,
@@ -49,9 +53,10 @@ class CanvasMockupWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = isExporting ? null : this.actions;
     final decoration = _backgroundDecoration;
-    // Previews decode images near their drawn size (with headroom for canvas
-    // zoom); exports decode at native resolution.
-    final double? decodeFactor = isExporting ? null : MediaQuery.devicePixelRatioOf(context) * 2.0;
+    // Previews decode images bounded by Screen width × DPR (decoupled from
+    // dynamic element scale so slider drags never re-decode); exports decode
+    // at native resolution.
+    final double? decodeFactor = isExporting ? null : MediaQuery.devicePixelRatioOf(context);
 
     Widget canvas = Container(
       width: canvasSize.width,
@@ -80,6 +85,7 @@ class CanvasMockupWidget extends StatelessWidget {
               ),
             DesignLayer(
               data: data,
+              store: store,
               geometry: CanvasGeometry(canvasSize),
               actions: actions,
               selectedElementId: actions == null ? null : selectedElementId,

@@ -22,14 +22,14 @@ class WorkspaceLayout {
   static const double addButtonWidth = 56.0;
   static const EdgeInsets contentPadding = EdgeInsets.symmetric(horizontal: 160, vertical: 120);
 
-  static double cardWidthFor(TargetPlatformType store) => previewHeight * store.aspectRatio;
+  static double cardWidthFor(StoreTarget store) => previewHeight * store.aspectRatio;
 
   /// Width of one strip slot (card plus the gap shared with its neighbour).
-  static double slotWidthFor(TargetPlatformType store) => cardWidthFor(store) + cardGap;
+  static double slotWidthFor(StoreTarget store) => cardWidthFor(store) + cardGap;
 
   /// Size of the whole strip (including padding) for [screenCount] screens
   /// in [rows], used to fit the view to the content.
-  static Size contentSize({required int screenCount, required List<TargetPlatformType> rows}) {
+  static Size contentSize({required int screenCount, required List<StoreTarget> rows}) {
     double width = 0;
     for (final store in rows) {
       final rowWidth = screenCount * slotWidthFor(store);

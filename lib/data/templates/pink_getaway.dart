@@ -3,7 +3,7 @@ import '../../core/constants/store_specs.dart';
 import '../../models/canvas_device_item.dart';
 import '../../models/canvas_text_item.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// Bold pink screens with white rounded headlines and a small white dot in the
@@ -17,7 +17,7 @@ ProjectTemplate pinkGetawayTemplate() {
     description: 'Bold pink screens with white rounded headlines and a tilted phone that flows into screen two.',
     previewGradient: const [Color(0xFFEC3B74), _PinkScreen.background, Color(0xFFC8124F)],
     previewImage: 'assets/template_previews/pink_getaway.webp',
-    platform: TargetPlatformType.appStore,
+    platform: StoreTarget.appStore,
     initialScreenshots: [
       // 1. Big three-line headline; the tilted phone enters from the right edge.
       _PinkScreen.build(
@@ -92,7 +92,7 @@ class _PinkScreen {
     offsetY: -866,
   );
 
-  static TemplateData build({
+  static MockupScreen build({
     String title = '',
     double widestLine = 0,
     double titleSize = defaultTitleSize,
@@ -100,7 +100,7 @@ class _PinkScreen {
     bool dot = true,
     List<CanvasDeviceItem> devices = const [],
   }) {
-    return TemplateData(
+    return MockupScreen(
       titleText: title,
       subtitleText: '',
       titleFont: titleFont,

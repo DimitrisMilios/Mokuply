@@ -6,14 +6,20 @@ import 'canvas_image_item.dart';
 import 'canvas_text_item.dart';
 import 'template_assets.dart';
 
-/// Pure immutable data model for one mockup screen.
+/// Pure immutable data model for one mockup Screen.
 ///
 /// Everything is authored once in [DesignSpace] coordinates and rendered
-/// identically for every store. [platform] only records which store is being
+/// identically for every Store. [platform] only records which Store is being
 /// previewed; exports override it per target.
 @immutable
-class TemplateData {
-  final TargetPlatformType platform;
+class MockupScreen {
+  static const List<CanvasDeviceItem> _defaultPrimaryDevices = [
+    CanvasDeviceItem(id: 'dev_primary'),
+  ];
+  static const int _maxPrimaryDeviceCacheEntries = 32;
+  static final Map<CanvasDeviceItem, List<CanvasDeviceItem>> _primaryDeviceCache = {};
+
+  final StoreTarget platform;
 
   /// Optional user-given name shown on the screen tab above the canvas.
   final String name;
@@ -59,8 +65,8 @@ class TemplateData {
   final List<CanvasImageItem> customImageItems;
   final List<CanvasTextItem> customTextItems;
 
-  const TemplateData({
-    this.platform = TargetPlatformType.appStore,
+  const MockupScreen({
+    this.platform = StoreTarget.appStore,
     this.name = '',
     this.layoutMode = LayoutMode.titleTopDeviceBottom,
     this.frameStyle = DeviceFrameStyle.realistic,
@@ -97,24 +103,39 @@ class TemplateData {
   });
 
   /// Phone frames on this screen. When [devices] is empty a primary frame is
-  /// synthesised from the top-level device defaults (used by built-in templates).
+  /// synthesised from the top-level device defaults (used by built-in templates)
+  /// and cached as an unmodifiable list to avoid reallocating on repeated reads.
   List<CanvasDeviceItem> get effectiveDevices {
     if (devices.isNotEmpty) return devices;
-    return [
-      CanvasDeviceItem(
-        id: 'dev_primary',
-        frameStyle: frameStyle,
-        scale: deviceScale,
-        offsetX: deviceOffsetX,
-        offsetY: deviceOffsetY,
-        rotation: deviceRotation,
-        hasShadow: hasShadow,
-      ),
-    ];
+    if (frameStyle == DeviceFrameStyle.realistic &&
+        deviceScale == 0.92 &&
+        deviceOffsetX == 0.0 &&
+        deviceOffsetY == 0.0 &&
+        deviceRotation == 0.0 &&
+        hasShadow) {
+      return _defaultPrimaryDevices;
+    }
+    final key = CanvasDeviceItem(
+      id: 'dev_primary',
+      frameStyle: frameStyle,
+      scale: deviceScale,
+      offsetX: deviceOffsetX,
+      offsetY: deviceOffsetY,
+      rotation: deviceRotation,
+      hasShadow: hasShadow,
+    );
+    final cached = _primaryDeviceCache[key];
+    if (cached != null) return cached;
+    if (_primaryDeviceCache.length >= _maxPrimaryDeviceCacheEntries) {
+      _primaryDeviceCache.remove(_primaryDeviceCache.keys.first);
+    }
+    final wrapped = List<CanvasDeviceItem>.unmodifiable([key]);
+    _primaryDeviceCache[key] = wrapped;
+    return wrapped;
   }
 
-  TemplateData copyWith({
-    TargetPlatformType? platform,
+  MockupScreen copyWith({
+    StoreTarget? platform,
     String? name,
     LayoutMode? layoutMode,
     DeviceFrameStyle? frameStyle,
@@ -149,7 +170,7 @@ class TemplateData {
     List<CanvasImageItem>? customImageItems,
     List<CanvasTextItem>? customTextItems,
   }) {
-    return TemplateData(
+    return MockupScreen(
       platform: platform ?? this.platform,
       name: name ?? this.name,
       layoutMode: layoutMode ?? this.layoutMode,
@@ -233,17 +254,17 @@ class TemplateData {
 
   /// Legacy per-store keys (`appStoreTextOffsetX`, ...) from older drafts are
   /// ignored; the shared offsets were always written alongside them.
-  factory TemplateData.fromJson(Map<String, dynamic> json, {AssetReader? assets}) {
+  factory MockupScreen.fromJson(Map<String, dynamic> json, {AssetReader? assets}) {
     // Drafts saved before font sizes became export pixels carry no unit marker.
     final double fontScale =
         json[DesignSpace.textUnitKey] == DesignSpace.textUnitPixels ? 1.0 : DesignSpace.legacyTextScale;
     final titleWeightIdx = json['titleWeightIndex'] as int? ?? 6;
     final subWeightIdx = json['subtitleWeightIndex'] as int? ?? 4;
 
-    return TemplateData(
-      platform: TargetPlatformType.values.firstWhere(
+    return MockupScreen(
+      platform: StoreTarget.values.firstWhere(
         (e) => e.name == json['platform'],
-        orElse: () => TargetPlatformType.appStore,
+        orElse: () => StoreTarget.appStore,
       ),
       name: json['name'] as String? ?? '',
       layoutMode: LayoutMode.values.firstWhere(
@@ -306,4 +327,82 @@ class TemplateData {
           const [],
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MockupScreen &&
+          runtimeType == other.runtimeType &&
+          platform == other.platform &&
+          name == other.name &&
+          layoutMode == other.layoutMode &&
+          frameStyle == other.frameStyle &&
+          titleText == other.titleText &&
+          subtitleText == other.subtitleText &&
+          titleFont == other.titleFont &&
+          subtitleFont == other.subtitleFont &&
+          titleSize == other.titleSize &&
+          subtitleSize == other.subtitleSize &&
+          titleWeight == other.titleWeight &&
+          subtitleWeight == other.subtitleWeight &&
+          textColor == other.textColor &&
+          subtitleColor == other.subtitleColor &&
+          titleAlignment == other.titleAlignment &&
+          subtitleAlignment == other.subtitleAlignment &&
+          selectedGradientIndex == other.selectedGradientIndex &&
+          customBackgroundColor == other.customBackgroundColor &&
+          listEquals(customGradientColors, other.customGradientColors) &&
+          listEquals(customBackgroundImageBytes, other.customBackgroundImageBytes) &&
+          backgroundBandColor == other.backgroundBandColor &&
+          backgroundBandTop == other.backgroundBandTop &&
+          deviceScale == other.deviceScale &&
+          deviceOffsetX == other.deviceOffsetX &&
+          deviceOffsetY == other.deviceOffsetY &&
+          deviceRotation == other.deviceRotation &&
+          hasShadow == other.hasShadow &&
+          textOffsetX == other.textOffsetX &&
+          textOffsetY == other.textOffsetY &&
+          subtitleOffsetX == other.subtitleOffsetX &&
+          subtitleOffsetY == other.subtitleOffsetY &&
+          listEquals(devices, other.devices) &&
+          listEquals(customImageItems, other.customImageItems) &&
+          listEquals(customTextItems, other.customTextItems);
+
+  @override
+  int get hashCode => Object.hashAll([
+        platform,
+        name,
+        layoutMode,
+        frameStyle,
+        titleText,
+        subtitleText,
+        titleFont,
+        subtitleFont,
+        titleSize,
+        subtitleSize,
+        titleWeight,
+        subtitleWeight,
+        textColor,
+        subtitleColor,
+        titleAlignment,
+        subtitleAlignment,
+        selectedGradientIndex,
+        customBackgroundColor,
+        customGradientColors == null ? null : Object.hashAll(customGradientColors!),
+        hashBytes(customBackgroundImageBytes),
+        backgroundBandColor,
+        backgroundBandTop,
+        deviceScale,
+        deviceOffsetX,
+        deviceOffsetY,
+        deviceRotation,
+        hasShadow,
+        textOffsetX,
+        textOffsetY,
+        subtitleOffsetX,
+        subtitleOffsetY,
+        Object.hashAll(devices),
+        Object.hashAll(customImageItems),
+        Object.hashAll(customTextItems),
+      ]);
 }

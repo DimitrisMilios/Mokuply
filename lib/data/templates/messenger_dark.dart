@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/store_specs.dart';
 import '../../core/layout/layout_anchors.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// Deep teal set with calm white two-line captions. Screens alternate: caption
@@ -16,7 +16,7 @@ ProjectTemplate messengerDarkTemplate() {
     description: 'Deep teal screens with calm white captions that alternate above and below upright phones.',
     previewGradient: _MessengerScreen.background,
     previewImage: 'assets/template_previews/messenger_dark.webp',
-    platform: TargetPlatformType.appStore,
+    platform: StoreTarget.appStore,
     initialScreenshots: [
       _MessengerScreen.captionTop('Simple, private\nreal-time chat'),
       _MessengerScreen.captionBottom('Share photos\nand videos instantly'),
@@ -47,27 +47,27 @@ class _MessengerScreen {
   static const double bottomCaptionTop = 2303;
   static const double topBleedOffsetY = -97;
 
-  static TemplateData captionTop(String caption) => _screen(
+  static MockupScreen captionTop(String caption) => _screen(
         caption,
         layout: LayoutMode.titleTopDeviceBottom,
         captionTop: topCaptionTop,
         deviceOffsetY: bottomBleedOffsetY,
       );
 
-  static TemplateData captionBottom(String caption) => _screen(
+  static MockupScreen captionBottom(String caption) => _screen(
         caption,
         layout: LayoutMode.titleBottomDeviceTop,
         captionTop: bottomCaptionTop,
         deviceOffsetY: topBleedOffsetY,
       );
 
-  static TemplateData _screen(
+  static MockupScreen _screen(
     String caption, {
     required LayoutMode layout,
     required double captionTop,
     required double deviceOffsetY,
   }) {
-    return TemplateData(
+    return MockupScreen(
       titleText: caption,
       subtitleText: '',
       titleFont: font,
