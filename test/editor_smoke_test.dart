@@ -51,7 +51,8 @@ void main() {
   });
 
   testWidgets('Download button opens ExportModalDialog without ProviderNotFoundException', (tester) async {
-    tester.view.physicalSize = const Size(1600, 1000);
+    // Wide viewport accommodates Flutter's 1em-square Ahem test font in EditorNavbar's wide layout.
+    tester.view.physicalSize = const Size(1720, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
 

@@ -27,6 +27,9 @@ class _ControlledCaptureService implements ScreenCaptureService {
 
 class _NoopDownloadService implements DownloadService {
   @override
+  Uint8List createZip(Map<String, Uint8List> files) => Uint8List(0);
+
+  @override
   Future<void> download({
     required Uint8List bytes,
     required String filename,

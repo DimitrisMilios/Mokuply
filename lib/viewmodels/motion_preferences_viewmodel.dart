@@ -2,9 +2,6 @@ import 'package:flutter/foundation.dart';
 import '../core/motion/clay_motion.dart';
 import '../services/storage_service.dart';
 
-typedef MotionPreferenceReader = Future<String?> Function(String key);
-typedef MotionPreferenceWriter = Future<void> Function(String key, String value);
-
 /// Stores and persists the user's Instant-motion preference.
 ///
 /// When no explicit preference has been saved under [storageKey], it defaults
@@ -12,17 +9,14 @@ typedef MotionPreferenceWriter = Future<void> Function(String key, String value)
 class MotionPreferencesViewModel extends ChangeNotifier {
   static const String storageKey = 'mokuply_instant_motion';
 
-  final MotionPreferenceReader _readString;
-  final MotionPreferenceWriter _writeString;
+  final StorageRepository _storage;
 
   bool? _userOverride;
   bool _loaded = false;
 
   MotionPreferencesViewModel({
-    MotionPreferenceReader? readString,
-    MotionPreferenceWriter? writeString,
-  }) : _readString = readString ?? StorageService.getString,
-       _writeString = writeString ?? StorageService.setString;
+    StorageRepository? storage,
+  }) : _storage = storage ?? const PlatformStorageRepository();
 
   bool get isLoaded => _loaded;
   bool get hasOverride => _userOverride != null;
@@ -39,7 +33,7 @@ class MotionPreferencesViewModel extends ChangeNotifier {
   /// Loads any persisted Instant-motion override from client storage.
   Future<void> load() async {
     try {
-      final raw = await _readString(storageKey);
+      final raw = await _storage.getString(storageKey);
       final parsed = switch (raw) {
         'true' => true,
         'false' => false,
@@ -65,7 +59,7 @@ class MotionPreferencesViewModel extends ChangeNotifier {
     _loaded = true;
     notifyListeners();
     try {
-      await _writeString(storageKey, value ? 'true' : 'false');
+      await _storage.setString(storageKey, value ? 'true' : 'false');
     } catch (e) {
       debugPrint('MotionPreferencesViewModel.setInstantMotion error: $e');
     }

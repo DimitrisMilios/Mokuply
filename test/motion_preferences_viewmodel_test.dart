@@ -1,15 +1,39 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/motion/clay_motion.dart';
+import 'package:mocuply/services/storage_repository.dart';
 import 'package:mocuply/viewmodels/motion_preferences_viewmodel.dart';
+
+class _FakeStorageRepository implements StorageRepository {
+  _FakeStorageRepository([Map<String, String>? initial]) : strings = Map.of(initial ?? const {});
+
+  final Map<String, String> strings;
+
+  @override
+  Future<String?> getString(String key) async => strings[key];
+
+  @override
+  Future<void> setString(String key, String value) async => strings[key] = value;
+
+  @override
+  Future<void> removeString(String key) async => strings.remove(key);
+
+  @override
+  Future<Uint8List?> getBytes(String key) async => null;
+
+  @override
+  Future<void> setBytes(String key, Uint8List value) async {}
+
+  @override
+  Future<void> removeBytes(String key) async {}
+}
 
 void main() {
   group('MotionPreferencesViewModel', () {
     test('defaults to OS reduced-motion setting when no preference is stored', () async {
-      final store = <String, String>{};
-      final vm = MotionPreferencesViewModel(
-        readString: (key) async => store[key],
-        writeString: (key, value) async => store[key] = value,
-      );
+      final storage = _FakeStorageRepository();
+      final vm = MotionPreferencesViewModel(storage: storage);
 
       await vm.load();
 
@@ -21,11 +45,8 @@ void main() {
     });
 
     test('loads persisted mokuply_instant_motion preference and overrides OS default', () async {
-      final store = <String, String>{MotionPreferencesViewModel.storageKey: 'true'};
-      final vm = MotionPreferencesViewModel(
-        readString: (key) async => store[key],
-        writeString: (key, value) async => store[key] = value,
-      );
+      final storage = _FakeStorageRepository({MotionPreferencesViewModel.storageKey: 'true'});
+      final vm = MotionPreferencesViewModel(storage: storage);
 
       await vm.load();
 
@@ -36,35 +57,30 @@ void main() {
     });
 
     test('persists explicit false override even when OS reduced-motion is true', () async {
-      final store = <String, String>{};
-      final vm = MotionPreferencesViewModel(
-        readString: (key) async => store[key],
-        writeString: (key, value) async => store[key] = value,
-      );
+      final storage = _FakeStorageRepository();
+      final vm = MotionPreferencesViewModel(storage: storage);
 
       await vm.setInstantMotion(false);
 
-      expect(store[MotionPreferencesViewModel.storageKey], 'false');
+      expect(storage.strings[MotionPreferencesViewModel.storageKey], 'false');
       expect(vm.hasOverride, isTrue);
       expect(vm.instantFor(platformDisableAnimations: true), isFalse);
       expect(vm.motionFor(platformDisableAnimations: true).enabled, isTrue);
     });
 
     test('toggle flips effective value and persists it', () async {
-      final store = <String, String>{};
+      final storage = _FakeStorageRepository();
       var notifications = 0;
-      final vm = MotionPreferencesViewModel(
-        readString: (key) async => store[key],
-        writeString: (key, value) async => store[key] = value,
-      )..addListener(() => notifications++);
+      final vm = MotionPreferencesViewModel(storage: storage)
+        ..addListener(() => notifications++);
 
       await vm.toggle(platformDisableAnimations: false);
-      expect(store[MotionPreferencesViewModel.storageKey], 'true');
+      expect(storage.strings[MotionPreferencesViewModel.storageKey], 'true');
       expect(vm.instantFor(platformDisableAnimations: false), isTrue);
       expect(notifications, 1);
 
       await vm.toggle(platformDisableAnimations: false);
-      expect(store[MotionPreferencesViewModel.storageKey], 'false');
+      expect(storage.strings[MotionPreferencesViewModel.storageKey], 'false');
       expect(vm.instantFor(platformDisableAnimations: false), isFalse);
       expect(notifications, 2);
     });

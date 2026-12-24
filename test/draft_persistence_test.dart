@@ -13,24 +13,41 @@ import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
 class _FakeStorageRepository implements StorageRepository {
   final Map<String, String> strings = {};
   final Map<String, Uint8List> bytes = {};
+  final List<String> ops = [];
+  bool throwOnSetBytes = false;
+  bool throwOnRemoveBytes = false;
 
   @override
   Future<String?> getString(String key) async => strings[key];
 
   @override
-  Future<void> setString(String key, String value) async => strings[key] = value;
+  Future<void> setString(String key, String value) async {
+    ops.add('setString:$key');
+    strings[key] = value;
+  }
 
   @override
-  Future<void> removeString(String key) async => strings.remove(key);
+  Future<void> removeString(String key) async {
+    ops.add('removeString:$key');
+    strings.remove(key);
+  }
 
   @override
   Future<Uint8List?> getBytes(String key) async => bytes[key];
 
   @override
-  Future<void> setBytes(String key, Uint8List value) async => bytes[key] = value;
+  Future<void> setBytes(String key, Uint8List value) async {
+    ops.add('setBytes:$key');
+    if (throwOnSetBytes) throw StateError('IndexedDB quota exceeded');
+    bytes[key] = value;
+  }
 
   @override
-  Future<void> removeBytes(String key) async => bytes.remove(key);
+  Future<void> removeBytes(String key) async {
+    ops.add('removeBytes:$key');
+    if (throwOnRemoveBytes) throw StateError('IndexedDB delete failed');
+    bytes.remove(key);
+  }
 }
 
 void main() {
@@ -145,5 +162,65 @@ void main() {
     expect(loaded, isNotNull);
     expect(loaded!.first.platform, StoreTarget.appStore);
     expect(loaded.first.titleText, isNotEmpty);
+  });
+
+  test('saveActiveDraft does not overwrite metadata when binary asset write fails', () async {
+    final repo = _FakeStorageRepository();
+    await repo.saveActiveDraft(sampleScreens());
+    final originalJson = repo.strings[StorageService.keyActiveDraft];
+    final originalBytes = repo.bytes[StorageService.keyActiveDraftAssets];
+    repo.ops.clear();
+    repo.throwOnSetBytes = true;
+
+    final updatedScreens = [
+      MockupScreen(
+        name: 'Updated',
+        titleText: 'New Title That Must Not Leak',
+        platform: StoreTarget.appStore,
+        devices: [CanvasDeviceItem(id: 'dev_2', iosScreenshotBytes: androidJpg)],
+      ),
+    ];
+    await repo.saveActiveDraft(updatedScreens);
+
+    expect(repo.strings[StorageService.keyActiveDraft], equals(originalJson));
+    expect(repo.bytes[StorageService.keyActiveDraftAssets], equals(originalBytes));
+    expect(repo.ops, equals(['setBytes:${StorageService.keyActiveDraftAssets}']));
+
+    final reloaded = await repo.loadActiveDraft();
+    expect(reloaded, isNotNull);
+    expect(reloaded!.single.titleText, 'Save Every Pixel');
+    expect(reloaded.single.devices.single.iosScreenshotBytes, equals(iosPng));
+  });
+
+  test('saveActiveDraft removes stale binary assets when draft has no images', () async {
+    final repo = _FakeStorageRepository();
+    await repo.saveActiveDraft(sampleScreens());
+    expect(repo.bytes.containsKey(StorageService.keyActiveDraftAssets), isTrue);
+    repo.ops.clear();
+
+    const textOnlyScreens = [
+      MockupScreen(
+        name: 'Text Only',
+        titleText: 'No Images Here',
+        subtitleText: 'Clean draft',
+        platform: StoreTarget.appStore,
+      ),
+    ];
+    await repo.saveActiveDraft(textOnlyScreens);
+
+    expect(repo.bytes.containsKey(StorageService.keyActiveDraftAssets), isFalse);
+    expect(
+      repo.ops,
+      equals([
+        'removeBytes:${StorageService.keyActiveDraftAssets}',
+        'setString:${StorageService.keyActiveDraft}',
+      ]),
+    );
+
+    final reloaded = await repo.loadActiveDraft();
+    expect(reloaded, isNotNull);
+    expect(reloaded!.single.titleText, 'No Images Here');
+    expect(reloaded.single.customBackgroundImageBytes, isNull);
+    expect(reloaded.single.customImageItems, isEmpty);
   });
 }

@@ -6,7 +6,7 @@ import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 
-/// "You have an unfinished project" with Resume / Discard. Hidden when
+/// "You have a saved draft" with Resume / Discard. Hidden when
 /// there is no draft.
 class SavedDraftBanner extends StatelessWidget {
   const SavedDraftBanner({super.key});
@@ -38,7 +38,7 @@ class SavedDraftBanner extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: const [
         Text(
-          'You have an unfinished project',
+          'You have a saved draft',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,

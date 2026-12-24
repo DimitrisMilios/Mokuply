@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/layout/canvas_geometry.dart';
 import 'package:mocuply/services/screen_renderer.dart';
+import 'package:mocuply/services/storage_repository.dart';
 import 'package:mocuply/viewmodels/app_navigation_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
@@ -16,6 +19,28 @@ import 'package:mocuply/widgets/canvas/canvas_actions.dart';
 import 'package:mocuply/widgets/canvas/element/canvas_element.dart';
 import 'package:mocuply/widgets/clay/clay.dart';
 import 'package:provider/provider.dart';
+
+class _FakeStringStorage implements StorageRepository {
+  final Map<String, String> strings = {};
+
+  @override
+  Future<String?> getString(String key) async => strings[key];
+
+  @override
+  Future<void> setString(String key, String value) async => strings[key] = value;
+
+  @override
+  Future<void> removeString(String key) async => strings.remove(key);
+
+  @override
+  Future<Uint8List?> getBytes(String key) async => null;
+
+  @override
+  Future<void> setBytes(String key, Uint8List value) async {}
+
+  @override
+  Future<void> removeBytes(String key) async {}
+}
 
 Widget _wrapMotion({
   required ClayMotion motion,
@@ -257,15 +282,13 @@ void main() {
   });
 
   testWidgets('HomeNavbar and EditorNavbar expose Instant-motion toggle that persists preference', (tester) async {
-    tester.view.physicalSize = const Size(1600, 900);
+    // Wide viewport accommodates Flutter's 1em-square Ahem test font in EditorNavbar's wide layout.
+    tester.view.physicalSize = const Size(1720, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final store = <String, String>{};
-    final prefs = MotionPreferencesViewModel(
-      readString: (k) async => store[k],
-      writeString: (k, v) async => store[k] = v,
-    );
+    final storage = _FakeStringStorage();
+    final prefs = MotionPreferencesViewModel(storage: storage);
     await prefs.load();
     final editor = EditorViewModel();
     final workspace = EditorWorkspaceViewModel();
@@ -304,13 +327,13 @@ void main() {
 
     await tester.tap(toggleButtons.first);
     await tester.pump();
-    expect(store[MotionPreferencesViewModel.storageKey], 'true');
+    expect(storage.strings[MotionPreferencesViewModel.storageKey], 'true');
     expect(prefs.instantFor(platformDisableAnimations: false), isTrue);
     expect(find.byIcon(Icons.bolt_rounded), findsNWidgets(2));
 
     await tester.tap(find.byIcon(Icons.bolt_rounded).last);
     await tester.pump();
-    expect(store[MotionPreferencesViewModel.storageKey], 'false');
+    expect(storage.strings[MotionPreferencesViewModel.storageKey], 'false');
     expect(prefs.instantFor(platformDisableAnimations: false), isFalse);
     expect(find.byIcon(Icons.bolt_outlined), findsNWidgets(2));
   });

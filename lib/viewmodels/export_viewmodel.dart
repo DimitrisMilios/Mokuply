@@ -108,7 +108,7 @@ class ExportViewModel extends ChangeNotifier {
     _report(_progressIndex, status);
     await _yieldFrame(multiplier: 2);
     await _downloader.download(
-      bytes: ExportService.createZipArchive(files),
+      bytes: _downloader.createZip(files),
       filename: filename,
       mimeType: 'application/zip',
     );

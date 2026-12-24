@@ -69,7 +69,7 @@ mixin _ScreenManagement on _EditorState {
     if (anyChanged) _autosaver.schedule(() => _screens);
   }
 
-  /// Replaces the Project with the "Reset set" starter.
+  /// Replaces the Project with the "Reset project" starter.
   void resetToDefaults() {
     _screens = List.of(BuiltInTemplates.resetSet.initialScreenshots);
     _syncNotifiers();

@@ -38,7 +38,7 @@ class EditorNavbar extends StatelessWidget {
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
           final bool wide = width >= 1280;
-          final bool medium = width >= 940;
+          final bool medium = width >= 980;
 
           return Row(
             children: [
@@ -59,11 +59,11 @@ class EditorNavbar extends StatelessWidget {
               const InstantMotionToggleButton(size: 38),
               SizedBox(width: medium ? AppDimensions.spacingMd : AppDimensions.spacingXs),
               if (wide)
-                ClayButton.text(label: 'Reset set', icon: Icons.refresh_rounded, onPressed: resetAll)
+                ClayButton.text(label: 'Reset project', icon: Icons.refresh_rounded, onPressed: resetAll)
               else
                 ClayIconButton(
                   icon: Icons.refresh_rounded,
-                  tooltip: 'Reset set',
+                  tooltip: 'Reset project',
                   flat: true,
                   iconColor: AppColors.textSecondary,
                   onPressed: resetAll,

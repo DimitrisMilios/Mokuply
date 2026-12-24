@@ -21,13 +21,17 @@ class SlidingUnderline extends StatefulWidget {
 class _SlidingUnderlineState extends State<SlidingUnderline> with TickerProviderStateMixin {
   late final AnimationController _l = AnimationController.unbounded(vsync: this, value: widget.left);
   late final AnimationController _r = AnimationController.unbounded(vsync: this, value: widget.right);
+  late final AnimationController _opacity = AnimationController(vsync: this, value: widget.visible ? 1.0 : 0.0);
   late final Listenable _merged = Listenable.merge([_l, _r]);
 
   @override
   void didUpdateWidget(SlidingUnderline oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.left == widget.left && oldWidget.right == widget.right) return;
     final motion = ClayMotion.of(context);
+    if (oldWidget.visible != widget.visible) {
+      _opacity.motionTo(widget.visible ? 1.0 : 0.0, duration: motion.crossfade, curve: motion.curve);
+    }
+    if (oldWidget.left == widget.left && oldWidget.right == widget.right) return;
     _l.motionTo(widget.left, duration: motion.control, curve: motion.curve);
     _r.motionTo(widget.right, duration: motion.control, curve: motion.curve);
   }
@@ -36,20 +40,19 @@ class _SlidingUnderlineState extends State<SlidingUnderline> with TickerProvider
   void dispose() {
     _l.dispose();
     _r.dispose();
+    _opacity.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final motion = ClayMotion.of(context);
     return Positioned(
       left: 0,
       bottom: 0,
       child: RepaintBoundary(
         child: IgnorePointer(
-          child: AnimatedOpacity(
-            opacity: widget.visible ? 1 : 0,
-            duration: motion.crossfade,
+          child: FadeTransition(
+            opacity: _opacity,
             child: AnimatedBuilder(
               animation: _merged,
               builder: (context, _) {

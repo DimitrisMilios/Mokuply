@@ -26,6 +26,13 @@ class _FakeScreenCaptureService implements ScreenCaptureService {
 
 class _FakeDownloadService implements DownloadService {
   final List<({Uint8List bytes, String filename, String mimeType})> downloads = [];
+  int zipCalls = 0;
+
+  @override
+  Uint8List createZip(Map<String, Uint8List> files) {
+    zipCalls++;
+    return ExportService.createZipArchive(files);
+  }
 
   @override
   Future<void> download({
@@ -77,6 +84,7 @@ void main() {
       ('Two', StoreTarget.appStore),
     ]));
 
+    expect(downloader.zipCalls, 1);
     expect(downloader.downloads, hasLength(1));
     final dl = downloader.downloads.single;
     expect(dl.filename, 'Mockuply_${StoreTarget.appStore.exportFolderName}.zip');

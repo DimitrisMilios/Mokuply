@@ -17,17 +17,40 @@ class ScreenSlot extends StatefulWidget {
   State<ScreenSlot> createState() => _ScreenSlotState();
 }
 
-class _ScreenSlotState extends State<ScreenSlot> {
+class _ScreenSlotState extends State<ScreenSlot> with SingleTickerProviderStateMixin {
   late bool _grown = !widget.enter;
+  late final AnimationController _opacity = AnimationController(
+    vsync: this,
+    value: (widget.enter || widget.leaving) ? 0.0 : 1.0,
+  );
 
   @override
   void initState() {
     super.initState();
     if (widget.enter) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _grown = true);
+        if (!mounted) return;
+        setState(() => _grown = true);
+        final motion = ClayMotion.of(context);
+        _opacity.motionTo(widget.leaving ? 0.0 : 1.0, duration: motion.panel, curve: motion.curve);
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(ScreenSlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.leaving != widget.leaving) {
+      final motion = ClayMotion.of(context);
+      final bool collapsed = widget.leaving || !_grown;
+      _opacity.motionTo(collapsed ? 0.0 : 1.0, duration: motion.panel, curve: motion.curve);
+    }
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    super.dispose();
   }
 
   @override
@@ -45,10 +68,8 @@ class _ScreenSlotState extends State<ScreenSlot> {
           maxWidth: widget.width,
           fit: OverflowBoxFit.deferToChild,
           alignment: Alignment.centerLeft,
-          child: AnimatedOpacity(
-            opacity: collapsed ? 0 : 1,
-            duration: motion.panel,
-            curve: motion.curve,
+          child: FadeTransition(
+            opacity: _opacity,
             child: AnimatedScale(
               scale: widget.leaving ? 0.94 : 1,
               duration: motion.panel,

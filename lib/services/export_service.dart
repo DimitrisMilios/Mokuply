@@ -12,6 +12,8 @@ import 'web_downloader_stub.dart' if (dart.library.js_interop) 'web_downloader_w
 
 /// Injectable interface for saving or downloading generated files.
 abstract interface class DownloadService {
+  Uint8List createZip(Map<String, Uint8List> files);
+
   Future<void> download({
     required Uint8List bytes,
     required String filename,
@@ -23,6 +25,10 @@ abstract interface class DownloadService {
 /// [DesktopSaver] on desktop platforms.
 class PlatformDownloadService implements DownloadService {
   const PlatformDownloadService();
+
+  @override
+  Uint8List createZip(Map<String, Uint8List> files) =>
+      ExportService.createZipArchive(files);
 
   @override
   Future<void> download({

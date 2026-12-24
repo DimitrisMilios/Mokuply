@@ -37,23 +37,38 @@ class PlatformStorageRepository implements StorageRepository {
 /// High-level Draft and custom Template persistence built on any
 /// [StorageRepository].
 extension StorageRepositoryPersistence on StorageRepository {
+  static bool _hasImages(List<MockupScreen> screens) => screens.any(
+        (s) =>
+            s.customBackgroundImageBytes != null ||
+            s.customImageItems.isNotEmpty ||
+            s.devices.any((d) => d.iosScreenshotBytes != null || d.androidScreenshotBytes != null),
+      );
+
   /// Save the active Draft text metadata to key/value storage and all image
   /// bytes (App Screenshots, Backdrop images, custom image layers) to binary
   /// storage using the same asset-ref zip format as custom Templates.
+  ///
+  /// Writes (or removes) the binary bundle before updating JSON metadata so a
+  /// failed binary write never leaves newer metadata paired with stale assets.
   Future<void> saveActiveDraft(List<MockupScreen> screens) async {
     try {
       final jsonList = screens.map((s) => s.toJson()).toList();
-      await setString(StorageService.keyActiveDraft, jsonEncode(jsonList));
-      final bundle = ProjectTemplate(
-        id: 'active_draft',
-        title: 'Active Draft',
-        category: 'Draft',
-        description: '',
-        previewGradient: const [],
-        platform: screens.isNotEmpty ? screens.first.platform : StoreTarget.appStore,
-        initialScreenshots: screens,
-      );
-      await setBytes(StorageService.keyActiveDraftAssets, TemplatePackage.encode(bundle));
+      final encodedJson = jsonEncode(jsonList);
+      if (_hasImages(screens)) {
+        final bundle = ProjectTemplate(
+          id: 'active_draft',
+          title: 'Active Draft',
+          category: 'Draft',
+          description: '',
+          previewGradient: const [],
+          platform: screens.isNotEmpty ? screens.first.platform : StoreTarget.appStore,
+          initialScreenshots: screens,
+        );
+        await setBytes(StorageService.keyActiveDraftAssets, TemplatePackage.encode(bundle));
+      } else {
+        await removeBytes(StorageService.keyActiveDraftAssets);
+      }
+      await setString(StorageService.keyActiveDraft, encodedJson);
     } catch (e) {
       debugPrint('StorageService.saveActiveDraft error: $e');
     }
