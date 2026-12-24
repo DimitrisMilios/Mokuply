@@ -9,7 +9,8 @@ import 'export_progress_well.dart';
 
 /// One download option of the dialog. [target] null means both stores.
 class _ExportChoice {
-  final TargetPlatformType? target;
+  final ExportPack pack;
+  final StoreTarget? target;
   final String asset;
   final IconData fallbackIcon;
   final Color knobColor;
@@ -19,6 +20,7 @@ class _ExportChoice {
   final String failure;
 
   const _ExportChoice({
+    required this.pack,
     required this.target,
     required this.asset,
     required this.fallbackIcon,
@@ -36,6 +38,7 @@ class ExportModalDialog extends StatefulWidget {
 
   static Future<void> show(BuildContext context) {
     final export = context.read<ExportViewModel>();
+    export.clearResult();
     return showClayDialog<void>(
       context: context,
       builder: (_) => ChangeNotifierProvider<ExportViewModel>.value(
@@ -52,6 +55,7 @@ class ExportModalDialog extends StatefulWidget {
 class _ExportModalDialogState extends State<ExportModalDialog> {
   static final List<_ExportChoice> _choices = [
     const _ExportChoice(
+      pack: ExportPack.both,
       target: null,
       asset: 'assets/clay/export_both.png',
       fallbackIcon: Icons.inventory_2_rounded,
@@ -62,17 +66,19 @@ class _ExportModalDialogState extends State<ExportModalDialog> {
       failure: 'The zip could not be made.',
     ),
     _ExportChoice(
-      target: TargetPlatformType.appStore,
+      pack: ExportPack.appStore,
+      target: StoreTarget.appStore,
       asset: 'assets/clay/export_apple.png',
       fallbackIcon: Icons.apple,
       knobColor: AppColors.mint,
       title: 'App Store',
-      description: '${TargetPlatformType.appStore.dimensionsLabel} PNGs for the 6.9" slot.',
+      description: '${StoreTarget.appStore.dimensionsLabel} PNGs for the 6.9" slot.',
       success: 'Your App Store zip is downloading.',
       failure: 'The App Store zip could not be made.',
     ),
     const _ExportChoice(
-      target: TargetPlatformType.googlePlay,
+      pack: ExportPack.googlePlay,
+      target: StoreTarget.googlePlay,
       asset: 'assets/clay/export_play.png',
       fallbackIcon: Icons.android,
       knobColor: AppColors.clay,
@@ -86,63 +92,42 @@ class _ExportModalDialogState extends State<ExportModalDialog> {
   /// How long the "Done" check stays on the button before the dialog pops.
   static const Duration _doneHold = Duration(milliseconds: 650);
 
-  /// The option whose button is busy, and the one showing the check.
-  _ExportChoice? _busy;
-  _ExportChoice? _done;
-
   Future<void> _run(_ExportChoice choice) async {
     final export = context.read<ExportViewModel>();
-    setState(() => _busy = choice);
-    try {
-      final target = choice.target;
-      if (target == null) {
-        await export.exportBothPlatformsPack(context: context);
-      } else {
-        await export.exportPlatformPack(target, context: context);
-      }
-    } catch (e) {
-      debugPrint('ExportModalDialog export error: $e');
-      if (!mounted) return;
-      setState(() => _busy = null);
+    final target = choice.target;
+    final ok = target == null
+        ? await export.exportBothPlatformsPack()
+        : await export.exportPlatformPack(target);
+    if (!mounted) return;
+    if (!ok) {
       ClayToast.show(context, choice.failure, error: true);
+      export.clearResult();
       return;
     }
-    if (!mounted) return;
     // Label crossfades to a check, then the dialog closes and the toast rises.
-    setState(() {
-      _busy = null;
-      _done = choice;
-    });
     await Future<void>.delayed(_doneHold);
     if (!mounted) return;
     // The toast lives in the root overlay, so it stays while the dialog fades.
     ClayToast.show(context, choice.success);
+    export.clearResult();
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final export = context.watch<ExportViewModel>();
-    final busyLabel = export.totalSteps > 0 ? '${export.progressIndex} of ${export.totalSteps}' : 'Working';
+    final isExporting = context.select<ExportViewModel, bool>((vm) => vm.isExporting);
 
     return ClayDialog(
       width: 640,
       title: 'Download',
       subtitle: 'Pick a store, or get both in one zip.',
       headerIcon: const Icon(Icons.download_rounded, color: AppColors.primary, size: 24),
-      showClose: !export.isExporting,
+      showClose: !isExporting,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (export.isExporting) ...[
-            ExportProgressWell(
-              key: const ValueKey('export_progress_card'),
-              statusText: export.statusText.isNotEmpty ? export.statusText : 'Working on your screenshots',
-              progress: export.progress,
-            ),
-            const SizedBox(height: 20),
-          ],
+          const _ExportProgressSection(),
           for (final (i, choice) in _choices.indexed) ...[
             if (i > 0) const SizedBox(height: 14),
             ClayStagger(
@@ -154,7 +139,11 @@ class _ExportModalDialogState extends State<ExportModalDialog> {
                 knobColor: choice.knobColor,
                 title: choice.title,
                 description: choice.description,
-                button: _button(choice, primary: i == 0, exporting: export.isExporting, busyLabel: busyLabel),
+                button: _ExportActionButton(
+                  choice: choice,
+                  primary: i == 0,
+                  onRun: () => _run(choice),
+                ),
               ),
             ),
           ],
@@ -162,25 +151,76 @@ class _ExportModalDialogState extends State<ExportModalDialog> {
       ),
     );
   }
+}
 
-  Widget _button(_ExportChoice choice, {required bool primary, required bool exporting, required String busyLabel}) {
-    final bool busy = exporting && _busy == choice;
-    final VoidCallback? onPressed = !exporting && _done == null ? () => _run(choice) : null;
-    final Widget button = _done == choice
+class _ExportProgressSection extends StatelessWidget {
+  const _ExportProgressSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.select<ExportViewModel, ({bool visible, String statusText, double progress})>(
+      (vm) => (
+        visible: vm.isExporting,
+        statusText: vm.statusText.isNotEmpty ? vm.statusText : 'Working on your screenshots',
+        progress: vm.progress,
+      ),
+    );
+    if (!state.visible) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: ExportProgressWell(
+        key: const ValueKey('export_progress_card'),
+        statusText: state.statusText,
+        progress: state.progress,
+      ),
+    );
+  }
+}
+
+class _ExportActionButton extends StatelessWidget {
+  final _ExportChoice choice;
+  final bool primary;
+  final VoidCallback onRun;
+
+  const _ExportActionButton({
+    required this.choice,
+    required this.primary,
+    required this.onRun,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.select<ExportViewModel, ({bool busy, bool done, bool disabled, String busyLabel})>(
+      (vm) {
+        final isMatch = vm.activePack == choice.pack;
+        final busy = vm.isExporting && isMatch;
+        final done = vm.status == ExportStatus.succeeded && isMatch;
+        final disabled = vm.isExporting || vm.status == ExportStatus.succeeded;
+        return (
+          busy: busy,
+          done: done,
+          disabled: disabled,
+          busyLabel: busy ? vm.busyLabel : 'Working',
+        );
+      },
+    );
+
+    final VoidCallback? onPressed = state.disabled ? null : onRun;
+    final Widget button = state.done
         ? ClayButton.primary(key: const ValueKey('done'), label: 'Done', icon: Icons.check_rounded, onPressed: null)
         : primary
         ? ClayButton.primary(
             key: const ValueKey('download'),
             label: 'Download',
-            busy: busy,
-            busyLabel: busyLabel,
+            busy: state.busy,
+            busyLabel: state.busyLabel,
             onPressed: onPressed,
           )
         : ClayButton.neutral(
             key: const ValueKey('download'),
             label: 'Download',
-            busy: busy,
-            busyLabel: busyLabel,
+            busy: state.busy,
+            busyLabel: state.busyLabel,
             onPressed: onPressed,
           );
 

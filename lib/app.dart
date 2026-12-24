@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_links.dart';
 import 'core/motion/clay_motion.dart';
 import 'core/theme/app_theme.dart';
+import 'services/link_opener.dart';
 import 'viewmodels/editor/editor_viewmodel.dart';
 import 'viewmodels/library_viewmodel.dart';
 import 'views/editor_loader.dart';
@@ -14,12 +15,15 @@ import 'views/info/terms_view.dart';
 /// Root application widget: provides the view models and switches between
 /// the template gallery and the editor.
 class MockuplyApp extends StatelessWidget {
-  const MockuplyApp({super.key});
+  const MockuplyApp({super.key, this.linkService});
+
+  final ExternalLinkService? linkService;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<ExternalLinkService>.value(value: linkService ?? const PlatformExternalLinkService()),
         ChangeNotifierProvider(create: (_) => EditorViewModel()),
         ChangeNotifierProvider(create: (ctx) => LibraryViewModel(editor: ctx.read<EditorViewModel>())..load()),
       ],

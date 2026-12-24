@@ -15,7 +15,7 @@ mixin _Styling on _EditorState {
   void setPlatform(TargetPlatformType newPlatform) {
     if (_screens.every((s) => s.platform == newPlatform)) return;
     _screens = [for (final s in _screens) s.copyWith(platform: newPlatform)];
-    notifyListeners();
+    _changed();
   }
 
   /// Applies a layout preset (headline anchors and phone placement).

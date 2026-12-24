@@ -9,27 +9,31 @@ import 'storage_service.dart';
 /// the draft is serialised once, [delay] after the last one.
 class DraftAutosaver {
   final Duration delay;
+  final StorageRepository _storage;
   Timer? _timer;
 
-  DraftAutosaver({this.delay = const Duration(milliseconds: 700)});
+  DraftAutosaver({
+    this.delay = const Duration(milliseconds: 700),
+    StorageRepository? storage,
+  }) : _storage = storage ?? const PlatformStorageRepository();
 
   /// Saves [screens] once no further change arrives within [delay]. The
   /// callback is read when the timer fires, so the latest state is saved.
   void schedule(List<TemplateData> Function() screens) {
     _pending = screens;
     _timer?.cancel();
-    _timer = Timer(delay, flush);
+    _timer = Timer(delay, () => unawaited(flush()));
   }
 
   List<TemplateData> Function()? _pending;
 
   /// Saves a scheduled draft right away (leaving the editor).
-  void flush() {
+  Future<void> flush() async {
     _timer?.cancel();
     _timer = null;
     final pending = _pending;
     _pending = null;
-    if (pending != null) StorageService.saveActiveDraft(pending());
+    if (pending != null) await _storage.saveActiveDraft(pending());
   }
 
   void dispose() => _timer?.cancel();

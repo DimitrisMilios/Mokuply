@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../core/constants/store_specs.dart';
 import '../models/project_template.dart';
 import '../models/template_data.dart';
 import 'template_package.dart';
@@ -33,68 +34,86 @@ class PlatformStorageRepository implements StorageRepository {
   Future<void> removeBytes(String key) => PlatformStorage.removeBytes(key);
 }
 
-/// Service providing client-side persistence (Web localStorage / memory).
-class StorageService {
-  static const String _keyActiveDraft = 'mokuply_active_draft_v1';
-  static const String _keyCustomTemplates = 'mokuply_custom_templates_v1';
-
-  /// Save current active project screenshots to local storage
-  static Future<void> saveActiveDraft(List<TemplateData> screenshots) async {
+/// High-level Draft and custom Template persistence built on any
+/// [StorageRepository].
+extension StorageRepositoryPersistence on StorageRepository {
+  /// Save the active Draft text metadata to key/value storage and all image
+  /// bytes (App Screenshots, Backdrop images, custom image layers) to binary
+  /// storage using the same asset-ref zip format as custom Templates.
+  Future<void> saveActiveDraft(List<MockupScreen> screenshots) async {
     try {
       final jsonList = screenshots.map((s) => s.toJson()).toList();
-      final jsonString = jsonEncode(jsonList);
-      await PlatformStorage.setString(_keyActiveDraft, jsonString);
+      await setString(StorageService.keyActiveDraft, jsonEncode(jsonList));
+      final bundle = ProjectTemplate(
+        id: 'active_draft',
+        title: 'Active Draft',
+        category: 'Draft',
+        description: '',
+        previewGradient: const [],
+        platform: screenshots.isNotEmpty ? screenshots.first.platform : StoreTarget.appStore,
+        initialScreenshots: screenshots,
+      );
+      await setBytes(StorageService.keyActiveDraftAssets, TemplatePackage.encode(bundle));
     } catch (e) {
       debugPrint('StorageService.saveActiveDraft error: $e');
     }
   }
 
-  /// Load current active project screenshots from local storage
-  static Future<List<TemplateData>?> loadActiveDraft() async {
+  /// Load the active Draft, restoring binary images when present and falling
+  /// back to legacy JSON-only drafts when no binary bundle exists.
+  Future<List<MockupScreen>?> loadActiveDraft() async {
     try {
-      final jsonString = await PlatformStorage.getString(_keyActiveDraft);
+      final jsonString = await getString(StorageService.keyActiveDraft);
       if (jsonString == null || jsonString.isEmpty) return null;
 
+      try {
+        final bundleBytes = await getBytes(StorageService.keyActiveDraftAssets);
+        if (bundleBytes != null) {
+          final restored = TemplatePackage.decode(bundleBytes).initialScreenshots;
+          if (restored.isNotEmpty) return restored;
+        }
+      } catch (e) {
+        debugPrint('StorageService.loadActiveDraft bundle error: $e');
+      }
+
       final decoded = jsonDecode(jsonString) as List;
-      return decoded.map((item) => TemplateData.fromJson(item as Map<String, dynamic>)).toList();
+      return decoded.map((item) => MockupScreen.fromJson(item as Map<String, dynamic>)).toList();
     } catch (e) {
       debugPrint('StorageService.loadActiveDraft error: $e');
       return null;
     }
   }
 
-  /// Clear active draft
-  static Future<void> clearActiveDraft() async {
-    await PlatformStorage.remove(_keyActiveDraft);
+  /// Clear both the Draft JSON metadata and its binary image bundle.
+  Future<void> clearActiveDraft() async {
+    await removeString(StorageService.keyActiveDraft);
+    await removeBytes(StorageService.keyActiveDraftAssets);
   }
 
-  /// Save user custom templates to local storage
-  static Future<void> saveCustomTemplates(List<ProjectTemplate> templates) async {
+  /// Save user custom Templates metadata to key/value storage.
+  Future<void> saveCustomTemplates(List<ProjectTemplate> templates) async {
     try {
       final jsonList = templates.map((t) => t.toJson()).toList();
-      final jsonString = jsonEncode(jsonList);
-      await PlatformStorage.setString(_keyCustomTemplates, jsonString);
+      await setString(StorageService.keyCustomTemplates, jsonEncode(jsonList));
     } catch (e) {
       debugPrint('StorageService.saveCustomTemplates error: $e');
     }
   }
 
-  /// Keeps [template] with its images (screenshots, backgrounds, image
-  /// layers) in the browser's binary storage, as a template zip.
-  /// [saveCustomTemplates] keeps only the text, which fits in localStorage.
-  static Future<void> saveTemplateImages(ProjectTemplate template) async {
+  /// Keep [template] with its images (App Screenshots, Backdrops, image
+  /// layers) in binary storage as a template zip.
+  Future<void> saveTemplateImages(ProjectTemplate template) async {
     try {
-      await PlatformStorage.setBytes(_templateFileKey(template.id), TemplatePackage.encode(template));
+      await setBytes(StorageService._templateFileKey(template.id), TemplatePackage.encode(template));
     } catch (e) {
       debugPrint('StorageService.saveTemplateImages error: $e');
     }
   }
 
-  /// The template saved by [saveTemplateImages], or null when there is none
-  /// (templates saved before images were kept).
-  static Future<ProjectTemplate?> loadTemplateImages(String templateId) async {
+  /// Load the template saved by [saveTemplateImages], or null when absent.
+  Future<ProjectTemplate?> loadTemplateImages(String templateId) async {
     try {
-      final bytes = await PlatformStorage.getBytes(_templateFileKey(templateId));
+      final bytes = await getBytes(StorageService._templateFileKey(templateId));
       return bytes == null ? null : TemplatePackage.decode(bytes);
     } catch (e) {
       debugPrint('StorageService.loadTemplateImages error: $e');
@@ -102,15 +121,13 @@ class StorageService {
     }
   }
 
-  static Future<void> deleteTemplateImages(String templateId) =>
-      PlatformStorage.removeBytes(_templateFileKey(templateId));
+  Future<void> deleteTemplateImages(String templateId) =>
+      removeBytes(StorageService._templateFileKey(templateId));
 
-  static String _templateFileKey(String templateId) => 'template_$templateId';
-
-  /// Load user custom templates from local storage
-  static Future<List<ProjectTemplate>> loadCustomTemplates() async {
+  /// Load user custom Templates metadata from key/value storage.
+  Future<List<ProjectTemplate>> loadCustomTemplates() async {
     try {
-      final jsonString = await PlatformStorage.getString(_keyCustomTemplates);
+      final jsonString = await getString(StorageService.keyCustomTemplates);
       if (jsonString == null || jsonString.isEmpty) return [];
 
       final decoded = jsonDecode(jsonString) as List;
@@ -120,4 +137,49 @@ class StorageService {
       return [];
     }
   }
+}
+
+/// Service providing client-side persistence (Web localStorage / IndexedDB / memory).
+class StorageService {
+  static const String keyActiveDraft = 'mokuply_active_draft_v1';
+  static const String keyActiveDraftAssets = 'mokuply_active_draft_assets_v1';
+  static const String keyCustomTemplates = 'mokuply_custom_templates_v1';
+
+  static const StorageRepository _defaultRepository = PlatformStorageRepository();
+
+  /// Save current active project screenshots to local storage
+  static Future<void> saveActiveDraft(List<TemplateData> screenshots) =>
+      _defaultRepository.saveActiveDraft(screenshots);
+
+  /// Load current active project screenshots from local storage
+  static Future<List<TemplateData>?> loadActiveDraft() =>
+      _defaultRepository.loadActiveDraft();
+
+  /// Clear active draft
+  static Future<void> clearActiveDraft() =>
+      _defaultRepository.clearActiveDraft();
+
+  /// Save user custom templates to local storage
+  static Future<void> saveCustomTemplates(List<ProjectTemplate> templates) =>
+      _defaultRepository.saveCustomTemplates(templates);
+
+  /// Keeps [template] with its images (screenshots, backgrounds, image
+  /// layers) in the browser's binary storage, as a template zip.
+  /// [saveCustomTemplates] keeps only the text, which fits in localStorage.
+  static Future<void> saveTemplateImages(ProjectTemplate template) =>
+      _defaultRepository.saveTemplateImages(template);
+
+  /// The template saved by [saveTemplateImages], or null when there is none
+  /// (templates saved before images were kept).
+  static Future<ProjectTemplate?> loadTemplateImages(String templateId) =>
+      _defaultRepository.loadTemplateImages(templateId);
+
+  static Future<void> deleteTemplateImages(String templateId) =>
+      _defaultRepository.deleteTemplateImages(templateId);
+
+  static String _templateFileKey(String templateId) => 'template_$templateId';
+
+  /// Load user custom templates from local storage
+  static Future<List<ProjectTemplate>> loadCustomTemplates() =>
+      _defaultRepository.loadCustomTemplates();
 }
