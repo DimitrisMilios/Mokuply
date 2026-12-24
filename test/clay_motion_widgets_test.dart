@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/layout/canvas_geometry.dart';
+import 'package:mocuply/services/screen_renderer.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
 import 'package:mocuply/viewmodels/library_viewmodel.dart';
 import 'package:mocuply/viewmodels/motion_preferences_viewmodel.dart';
@@ -266,7 +267,10 @@ void main() {
     await prefs.load();
     final editor = EditorViewModel();
     final library = LibraryViewModel(editor: editor);
-    final export = ExportViewModel(editor: editor);
+    final export = ExportViewModel(
+      editor: editor,
+      screenCapture: OverlayScreenCaptureService(() => null),
+    );
 
     await tester.pumpWidget(
       MultiProvider(
