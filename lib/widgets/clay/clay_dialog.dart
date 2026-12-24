@@ -7,13 +7,14 @@ import 'clay_decoration.dart';
 import 'clay_icon_button.dart';
 
 /// Shows a clay dialog: barrier is `sandDeep` at 0.6 instead of black, the
-/// panel scales 0.92 → 1.0 and rises 24 px with a bouncy spring.
+/// panel fades and scales crisply (0.96 → 1.0) in 150 ms (0 ms in Instant
+/// motion) using GPU-composited transitions with no `Opacity` `saveLayer`.
 Future<T?> showClayDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 
-  /// Global position the dialog grows from (the colour knob). Defaults to centre.
+  /// Global position the dialog grows from. Defaults to centre.
   Offset? origin,
 }) {
   final motion = ClayMotion.of(context);
@@ -27,21 +28,21 @@ Future<T?> showClayDialog<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: 'Dismiss',
     barrierColor: AppColors.sandDeep.withValues(alpha: 0.6),
-    transitionDuration: motion.enabled ? const Duration(milliseconds: 480) : const Duration(milliseconds: 140),
+    transitionDuration: motion.dialog,
     pageBuilder: (context, animation, secondary) => Center(child: builder(context)),
     transitionBuilder: (context, animation, secondary, child) {
-      final reverse = animation.status == AnimationStatus.reverse;
-      final spring = motion.enabled
-          ? ClaySpringCurve(ClaySprings.bouncy, settleDuration: const Duration(milliseconds: 480))
-          : Curves.easeOut;
-      final t = reverse ? Curves.easeIn.transform(animation.value) : spring.transform(animation.value);
-      final scale = reverse ? 0.96 + 0.04 * t : 0.92 + 0.08 * t;
-      final rise = reverse ? 0.0 : 24.0 * (1 - t);
-      return Opacity(
-        opacity: Curves.easeOut.transform(animation.value.clamp(0.0, 1.0)),
-        child: Transform.translate(
-          offset: Offset(0, rise),
-          child: Transform.scale(scale: scale, alignment: alignment, child: child),
+      if (motion.instant) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: motion.curve,
+        reverseCurve: motion.reverseCurve,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+          alignment: alignment,
+          child: child,
         ),
       );
     },
@@ -49,7 +50,7 @@ Future<T?> showClayDialog<T>({
 }
 
 /// `Dialog` wrapper: a clay panel with an optional header row (icon tile,
-/// title, subtitle, close button) and staggered content.
+/// title, subtitle, close button) and content.
 class ClayDialog extends StatelessWidget {
   final Widget child;
   final double width;
@@ -79,7 +80,6 @@ class ClayDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final motion = ClayMotion.of(context);
     final children = <Widget>[
       if (title != null)
         Padding(
@@ -174,10 +174,7 @@ class ClayDialog extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < children.length; i++)
-                ClayStagger(index: i, delay: motion.stagger, child: children[i]),
-            ],
+            children: children,
           ),
         ),
       ),
@@ -187,9 +184,9 @@ class ClayDialog extends StatelessWidget {
   Widget _maybeScroll(Widget child) => scrollable ? SingleChildScrollView(child: child) : child;
 }
 
-/// Fades and rises a child in after `index * delay`. Used for dialog
-/// contents, layer rows and panel entrances.
-class ClayStagger extends StatefulWidget {
+/// Zero-cost passthrough retained for API compatibility. Staggered entrances
+/// were removed so dialogs, galleries, and panels render immediately.
+class ClayStagger extends StatelessWidget {
   final Widget child;
   final int index;
   final Duration delay;
@@ -200,48 +197,9 @@ class ClayStagger extends StatefulWidget {
     required this.child,
     required this.index,
     this.delay = ClayDurations.stagger,
-    this.rise = 10,
+    this.rise = 0,
   });
 
   @override
-  State<ClayStagger> createState() => _ClayStaggerState();
-}
-
-class _ClayStaggerState extends State<ClayStagger> with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
-    final delay = widget.delay * widget.index;
-    if (widget.delay == Duration.zero) {
-      _c.value = 1;
-    } else {
-      Future<void>.delayed(delay, () {
-        if (mounted) _c.forward();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      child: widget.child,
-      builder: (context, child) {
-        final t = ClaySpringCurve.gentle.transform(_c.value);
-        return Opacity(
-          opacity: _c.value.clamp(0.0, 1.0),
-          child: Transform.translate(offset: Offset(0, widget.rise * (1 - t)), child: child),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => child;
 }

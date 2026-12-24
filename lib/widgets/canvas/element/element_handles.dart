@@ -169,13 +169,17 @@ class _HandlePop extends StatefulWidget {
 }
 
 class _HandlePopState extends State<_HandlePop> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController.unbounded(vsync: this, value: 0);
+  late final AnimationController _c = AnimationController(vsync: this, value: 0);
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    if (widget.visible) _show();
+    if (widget.visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.visible) _show();
+      });
+    }
   }
 
   @override
@@ -187,16 +191,16 @@ class _HandlePopState extends State<_HandlePop> with SingleTickerProviderStateMi
     } else {
       _timer?.cancel();
       _timer = null;
-      _c.animateTo(0, duration: const Duration(milliseconds: 100), curve: ClaySpringCurve.snappy);
+      final motion = ClayMotion.of(context);
+      _c.motionTo(0, duration: motion.press, curve: motion.curve);
     }
   }
 
   void _show() {
     _timer?.cancel();
-    _timer = Timer(widget.delay, () {
-      _timer = null;
-      if (mounted) _c.springTo(1, spring: ClayMotion.of(context).bouncy);
-    });
+    _timer = null;
+    final motion = ClayMotion.of(context);
+    _c.motionTo(1, duration: motion.control, curve: motion.curve);
   }
 
   @override

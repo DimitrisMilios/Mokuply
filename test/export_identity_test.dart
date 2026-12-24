@@ -24,7 +24,7 @@ void main() {
   final template = BuiltInTemplates.starter;
   final screens = template.initialScreenshots.take(1).toList();
 
-  for (final target in TargetPlatformType.values) {
+  for (final target in StoreTarget.values) {
     for (var i = 0; i < screens.length; i++) {
       testWidgets('export render dump ${target.name} $i', (tester) async {
         GoogleFonts.config.allowRuntimeFetching = false;
@@ -48,7 +48,8 @@ void main() {
                     child: DefaultTextStyle(
                       style: const TextStyle(decoration: TextDecoration.none),
                       child: CanvasMockupWidget(
-                        data: screens[i].copyWith(platform: target),
+                        data: screens[i],
+                        store: target,
                         canvasSize: size,
                         isExporting: true,
                       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 import 'screen_slot.dart';
 import 'screen_tab.dart';
@@ -11,7 +12,6 @@ import 'workspace_layout.dart';
 /// selected tab, and an "add screen" button at the end of the strip.
 class ScreenTabsRow extends StatelessWidget {
   final int screenCount;
-  final int selectedIndex;
   final bool previewing;
   final double cardWidth;
   final int? enterIndex;
@@ -22,7 +22,6 @@ class ScreenTabsRow extends StatelessWidget {
   const ScreenTabsRow({
     super.key,
     required this.screenCount,
-    required this.selectedIndex,
     required this.previewing,
     required this.cardWidth,
     required this.enterIndex,
@@ -33,6 +32,7 @@ class ScreenTabsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedIndex = context.select<EditorWorkspaceViewModel, int>((ws) => ws.selectedIndex);
     final double slotWidth = cardWidth + WorkspaceLayout.cardGap;
     const double barInset = 12;
     final double barLeft = selectedIndex * slotWidth + WorkspaceLayout.cardGap / 2 + barInset;
@@ -67,7 +67,12 @@ class ScreenTabsRow extends StatelessWidget {
                     size: 36,
                     iconSize: 20,
                     tooltip: 'Add a screen (inherits this screen\'s style)',
-                    onPressed: context.read<EditorViewModel>().addScreenshot,
+                    onPressed: () {
+                      final editor = context.read<EditorViewModel>();
+                      final workspace = context.read<EditorWorkspaceViewModel>();
+                      final newIdx = editor.addScreen(sourceIndex: workspace.selectedIndex);
+                      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
+                    },
                   ),
                 ),
             ],

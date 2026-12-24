@@ -91,7 +91,9 @@ class _CanvasElementState extends State<CanvasElement> with SingleTickerProvider
   final JellyController _jelly = JellyController();
   AnimationController? _liftController;
   @override
-  AnimationController get _lift => _liftController ??= AnimationController.unbounded(vsync: this, value: 0);
+  AnimationController get _lift => _liftController ??= AnimationController(vsync: this, value: 0);
+  @override
+  AnimationController? get _maybeLift => _liftController;
 
   bool get _showHandles => widget.isSelected && !_dragging;
 
@@ -209,7 +211,7 @@ class _CanvasElementState extends State<CanvasElement> with SingleTickerProvider
       borderWidth: widget.borderWidth,
       borderRadius: widget.borderRadius,
       jelly: _jelly,
-      lift: _lift,
+      lift: _liftController ?? kAlwaysDismissedAnimation,
       handlesMounted: _handlesMounted,
       handlesVisible: _showHandles,
       canRotate: widget.canRotate,

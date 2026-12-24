@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_links.dart';
@@ -37,7 +38,7 @@ class HomeFooter extends StatelessWidget {
               _FooterLink(
                 label: 'Source on GitHub',
                 icon: Icons.code_rounded,
-                onPressed: () => LinkOpener.open(AppLinks.repo),
+                onPressed: () => context.read<ExternalLinkService>().open(AppLinks.repo),
               ),
               _FooterLink(
                 label: 'Connect AI (MCP)',

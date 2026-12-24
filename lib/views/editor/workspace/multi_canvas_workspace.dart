@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/store_specs.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/canvas/canvas_viewport_zoom.dart';
 import '../../../widgets/clay/clay.dart';
 import '../../../widgets/shared/canvas_grid_painter.dart';
@@ -14,10 +15,12 @@ import 'workspace_layout.dart';
 
 /// Centre workspace: the screens of the project laid out as one continuous
 /// store strip, with a named tab above each screen and one live row per
-/// store (App Store on top, Google Play below). Pan and zoom like Figma.
+/// visible store (active store only by default, or both stacked). Pan and zoom
+/// like Figma.
 ///
-/// The strip itself only rebuilds when screens are added, removed or
-/// reordered, or the rows change; each card and tab follows its own screen.
+/// The strip itself only rebuilds when screens are added/removed/reordered or
+/// the visible row set changes — never on selection changes or active-store
+/// switches while both rows are shown.
 class MultiCanvasWorkspace extends StatefulWidget {
   final TransformationController transformationController;
 
@@ -51,9 +54,10 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
 
   Key _slotKey(String kind, int index) => ValueKey('${kind}_${index}_${_slotGeneration[index] ?? 0}');
 
-  void _trackCount(int count, int selectedIndex) {
+  void _trackCount(int count) {
     if (_lastCount >= 0 && count > _lastCount && _leavingIndex == null) {
-      // Add and duplicate both select the new screen.
+      // Read without subscribing so selection changes never rebuild the strip.
+      final selectedIndex = context.read<EditorWorkspaceViewModel>().selectedIndex;
       _enterIndex = selectedIndex;
       _slotGeneration[selectedIndex] = ++_generation;
     } else if (count < _lastCount) {
@@ -64,10 +68,17 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
 
   /// Fades and collapses the card and tab, then removes the screen.
   Future<void> _deleteScreen(int index) async {
-    final vm = context.read<EditorViewModel>();
+    final editor = context.read<EditorViewModel>();
+    final workspace = context.read<EditorWorkspaceViewModel>();
     if (_leavingIndex != null) return;
     if (!ClayMotion.of(context).enabled) {
-      vm.removeScreenshot(index);
+      final prev = workspace.selectedIndex;
+      final next = editor.removeScreen(index, currentSelectedIndex: prev);
+      if (next != prev) {
+        workspace.selectScreen(next, maxCount: editor.screensCount);
+      } else if (index == prev) {
+        workspace.selectElement(null);
+      }
       return;
     }
     setState(() {
@@ -81,17 +92,27 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
       // The screen that shifts into this index gets a fresh, full-width slot.
       _slotGeneration[index] = ++_generation;
     });
-    vm.removeScreenshot(index);
+    final prev = workspace.selectedIndex;
+    final next = editor.removeScreen(index, currentSelectedIndex: prev);
+    if (next != prev) {
+      workspace.selectScreen(next, maxCount: editor.screensCount);
+    } else if (index == prev) {
+      workspace.selectElement(null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final (count, selectedIndex, platform, showBoth) = context
-        .select<EditorViewModel, (int, int, TargetPlatformType, bool)>(
-          (vm) => (vm.screenshotsCount, vm.selectedIndex, vm.platform, vm.showBothStores),
-        );
-    _trackCount(count, selectedIndex);
-    final rows = showBoth ? const [TargetPlatformType.appStore, TargetPlatformType.googlePlay] : [platform];
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
+    // When both rows are shown, ignore activeStore changes so switching the
+    // active store never rebuilds the strip.
+    final (showBoth, singleStore) = context.select<EditorWorkspaceViewModel, (bool, StoreTarget?)>(
+      (ws) => (ws.showBothStores, ws.showBothStores ? null : ws.activeStore),
+    );
+    _trackCount(count);
+    final rows = showBoth
+        ? const [StoreTarget.appStore, StoreTarget.googlePlay]
+        : [singleStore ?? StoreTarget.appStore];
 
     return ColoredBox(
       color: AppColors.sandDeep,
@@ -117,7 +138,6 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
                     children: [
                       ScreenTabsRow(
                         screenCount: count,
-                        selectedIndex: selectedIndex,
                         previewing: widget.previewing,
                         cardWidth: WorkspaceLayout.cardWidthFor(rows.first),
                         enterIndex: _enterIndex,
@@ -128,7 +148,7 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
                       const SizedBox(height: WorkspaceLayout.tabsGap),
                       for (final (r, store) in rows.indexed) ...[
                         if (r > 0) const SizedBox(height: WorkspaceLayout.rowSpacing),
-                        _storeRow(store, active: platform == store, showBoth: showBoth, count: count),
+                        _storeRow(store, showBoth: showBoth, count: count),
                       ],
                     ],
                   ),
@@ -141,19 +161,22 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
     );
   }
 
-  Widget _storeRow(TargetPlatformType store, {required bool active, required bool showBoth, required int count}) {
-    final vm = context.read<EditorViewModel>();
+  Widget _storeRow(StoreTarget store, {required bool showBoth, required int count}) {
+    final workspace = context.read<EditorWorkspaceViewModel>();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoreRowHeader(
-          store: store,
-          active: active,
-          showBoth: showBoth,
-          previewing: widget.previewing,
-          onTap: () => vm.setPlatform(store),
-          onToggleBoth: () => vm.setShowBothStores(!showBoth),
+        Selector<EditorWorkspaceViewModel, bool>(
+          selector: (_, ws) => ws.activeStore == store,
+          builder: (context, active, _) => StoreRowHeader(
+            store: store,
+            active: active,
+            showBoth: showBoth,
+            previewing: widget.previewing,
+            onTap: () => workspace.setActiveStore(store),
+            onToggleBoth: () => workspace.setShowBothStores(!showBoth),
+          ),
         ),
         const SizedBox(height: WorkspaceLayout.rowHeaderGap),
         Row(

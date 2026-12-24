@@ -23,7 +23,7 @@ class PhoneSkin {
   final double speakerHeight;
   final Color speakerColor;
   final Color? speakerBorderColor;
-  final Widget Function(double scale) buildCameraCutout;
+  final Widget Function(double scale, {bool isExporting}) buildCameraCutout;
 
   const PhoneSkin({
     required this.outerCornerRadius,
@@ -60,7 +60,7 @@ class PhoneSkin {
     speakerHeight: 3.5,
     speakerColor: const Color(0xFF0A0A0C),
     speakerBorderColor: const Color(0xFF383C45),
-    buildCameraCutout: (scale) => Positioned(
+    buildCameraCutout: (scale, {isExporting = false}) => Positioned(
       top: 40 * scale,
       left: 0,
       right: 0,
@@ -72,13 +72,15 @@ class PhoneSkin {
           decoration: BoxDecoration(
             color: Colors.black,
             borderRadius: BorderRadius.circular(38 * scale),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.6),
-                blurRadius: 8 * scale,
-                offset: Offset(0, 3 * scale),
-              ),
-            ],
+            boxShadow: isExporting
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      blurRadius: 8 * scale,
+                      offset: Offset(0, 3 * scale),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -113,7 +115,7 @@ class PhoneSkin {
     speakerHeight: 2.5,
     speakerColor: const Color(0xFF0D0D0F),
     speakerBorderColor: null,
-    buildCameraCutout: (scale) => Positioned(
+    buildCameraCutout: (scale, {isExporting = false}) => Positioned(
       top: 30 * scale,
       left: 0,
       right: 0,

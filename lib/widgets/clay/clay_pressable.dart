@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import '../../core/motion/clay_motion.dart';
 import 'jelly_transform.dart';
 
-/// The pointer layer shared by every clay control: hover and press springs,
-/// the jelly squash, cursor, hit testing without Material splashes.
-///
-/// [builder] receives `hover` and `press` in 0..1 (press may overshoot
-/// slightly below 0 on release, so clamp if you lerp colours).
+/// The pointer layer shared by every clay control: crisp hover and press
+/// transitions (~100–120 ms ease-out, 0 ms in Instant motion), cursor, and
+/// hit testing without Material splashes.
 class ClayPressable extends StatefulWidget {
   final Widget Function(BuildContext context, double hover, double press, Widget? child) builder;
   final Widget? child;
@@ -17,13 +15,9 @@ class ClayPressable extends StatefulWidget {
   final GestureTapDownCallback? onTapDown;
   final bool enabled;
 
-  /// Squash amplitude for the jelly. `null` uses the motion default. 0 disables.
+  /// Legacy parameters kept for source compatibility; jelly physics are off.
   final double? squash;
-
-  /// Forward the surface ripple to the builder through [JellyRipple].
   final bool surfaceRipple;
-
-  /// Extra controller if the parent wants to poke/wobble the control itself.
   final JellyController? jelly;
 
   final MouseCursor cursor;
@@ -49,18 +43,15 @@ class ClayPressable extends StatefulWidget {
 }
 
 class _ClayPressableState extends State<ClayPressable> with TickerProviderStateMixin {
-  // Created on the first hover or press; [_tick] relays their frames.
+  // Created lazily on first hover or press so untouched controls create zero tickers.
   final _Tick _tick = _Tick();
   AnimationController? _hoverController;
   AnimationController? _pressController;
-  final JellyController _ownJelly = JellyController();
-
-  JellyController get _jelly => widget.jelly ?? _ownJelly;
 
   AnimationController get _hover =>
-      _hoverController ??= AnimationController.unbounded(vsync: this, value: 0)..addListener(_tick.ping);
+      _hoverController ??= AnimationController(vsync: this, value: 0)..addListener(_tick.ping);
   AnimationController get _press =>
-      _pressController ??= AnimationController.unbounded(vsync: this, value: 0)..addListener(_tick.ping);
+      _pressController ??= AnimationController(vsync: this, value: 0)..addListener(_tick.ping);
 
   @override
   void dispose() {
@@ -76,44 +67,33 @@ class _ClayPressableState extends State<ClayPressable> with TickerProviderStateM
 
   void _onEnter(PointerEnterEvent _) {
     if (!_interactive) return;
-    _hover.springTo(1, spring: _motion.snappy);
+    _hover.motionTo(1, duration: _motion.hover, curve: _motion.curve);
   }
 
   void _onExit(PointerExitEvent _) {
     if (_hoverController == null) return;
-    _hover.springTo(0, spring: _motion.snappy);
+    _hover.motionTo(0, duration: _motion.hover, curve: _motion.curve);
   }
 
   void _down(TapDownDetails d) {
     if (!_interactive) return;
-    _press.springTo(1, spring: _motion.snappy);
-    if (widget.squash != 0) _jelly.poke(squash: widget.squash);
+    _press.motionTo(1, duration: _motion.press, curve: _motion.curve);
     widget.onTapDown?.call(d);
   }
 
   void _up() {
-    if (!_interactive || _pressController == null) return;
-    _press.springTo(0, spring: _motion.bouncy);
-    if (widget.squash != 0) _jelly.release();
+    if (_pressController == null) return;
+    _press.motionTo(0, duration: _motion.press, curve: _motion.curve);
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget content = AnimatedBuilder(
+    final content = AnimatedBuilder(
       animation: _tick,
       child: widget.child,
       builder: (context, child) =>
           widget.builder(context, _hoverController?.value ?? 0, _pressController?.value ?? 0, child),
     );
-
-    if (widget.squash != 0) {
-      content = JellyTransform(
-        controller: _jelly,
-        squash: widget.squash,
-        surfaceRipple: widget.surfaceRipple,
-        child: content,
-      );
-    }
 
     return MouseRegion(
       cursor: _interactive ? widget.cursor : MouseCursor.defer,
@@ -132,7 +112,7 @@ class _ClayPressableState extends State<ClayPressable> with TickerProviderStateM
   }
 }
 
-/// Relays controller frames to the builder without merging listenables.
+/// Relays lazily-created controller frames without allocating a new merged listenable.
 class _Tick extends ChangeNotifier {
   void ping() => notifyListeners();
 }

@@ -4,10 +4,8 @@ import '../../../widgets/clay/clay.dart';
 import 'editor_shell_layout.dart';
 import 'panel_flight.dart';
 
-/// Choreography of the floating editor panels: on start they assemble with a
-/// stagger; Edit ↔ Preview flies them off screen in their own directions.
-/// Panels move with transforms driven by unbounded springs, never with
-/// `AnimatedPositioned`, so the stack never re-lays out.
+/// Choreography of the floating editor panels: crisp, synchronized ~140 ms
+/// ease-out flights (0 ms in Instant motion) with zero stagger delays.
 class EditorChromeMotion {
   EditorChromeMotion({required TickerProvider vsync})
     : navbar = PanelFlight(vsync: vsync, direction: const Offset(0, -1)),
@@ -15,7 +13,7 @@ class EditorChromeMotion {
       inspector = PanelFlight(vsync: vsync, direction: const Offset(1, 0)),
       modeBar = PanelFlight(vsync: vsync, direction: const Offset(0, 1)),
       zoomBar = PanelFlight(vsync: vsync, direction: const Offset(0, 1)),
-      modeShift = AnimationController.unbounded(vsync: vsync, value: 0);
+      modeShift = AnimationController(vsync: vsync, value: 0);
 
   final PanelFlight navbar;
   final PanelFlight rail;
@@ -31,26 +29,22 @@ class EditorChromeMotion {
   static const double _inspectorTravel = EditorShellLayout.edge + AppDimensions.sidebarWidth + 80;
   static const double _zoomBarTravel = EditorShellLayout.bottomBarInset + 56 + 60;
 
-  /// App start: panels assemble one after another.
+  /// App start: panels enter together with crisp ease-out motion.
   void assemble(ClayMotion m) {
-    final step = m.stagger;
-    navbar.fly(show: true, travel: 16, fade: true, motion: m, delay: step * 0);
-    rail.fly(show: true, travel: _railTravel, fade: true, motion: m, delay: step * 1);
-    inspector.fly(show: true, travel: _inspectorTravel, fade: true, motion: m, delay: step * 2);
-    modeBar.fly(show: true, travel: 24, fade: true, motion: m, delay: step * 3);
-    zoomBar.fly(show: true, travel: 24, fade: true, motion: m, delay: step * 4);
+    navbar.fly(show: true, travel: 16, fade: true, motion: m);
+    rail.fly(show: true, travel: _railTravel, fade: true, motion: m);
+    inspector.fly(show: true, travel: _inspectorTravel, fade: true, motion: m);
+    modeBar.fly(show: true, travel: 24, fade: true, motion: m);
+    zoomBar.fly(show: true, travel: 24, fade: true, motion: m);
   }
 
   /// Edit → Preview: rail left, inspector right, navbar up, zoom bar down.
-  /// Preview → Edit brings them back in reverse order.
   void flyPanels({required bool previewing, required ClayMotion motion}) {
-    final order = previewing
-        ? [(rail, _railTravel), (inspector, _inspectorTravel), (navbar, _navbarTravel), (zoomBar, _zoomBarTravel)]
-        : [(zoomBar, _zoomBarTravel), (navbar, _navbarTravel), (inspector, _inspectorTravel), (rail, _railTravel)];
-    for (final (i, (panel, travel)) in order.indexed) {
-      panel.fly(show: !previewing, travel: travel, fade: false, motion: motion, delay: motion.stagger * i);
-    }
-    modeShift.springTo(previewing ? 1 : 0, spring: motion.gentle);
+    rail.fly(show: !previewing, travel: _railTravel, fade: false, motion: motion);
+    inspector.fly(show: !previewing, travel: _inspectorTravel, fade: false, motion: motion);
+    navbar.fly(show: !previewing, travel: _navbarTravel, fade: false, motion: motion);
+    zoomBar.fly(show: !previewing, travel: _zoomBarTravel, fade: false, motion: motion);
+    modeShift.motionTo(previewing ? 1 : 0, duration: motion.panel, curve: motion.curve);
   }
 
   void dispose() {

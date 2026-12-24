@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../services/link_opener.dart';
@@ -39,11 +40,11 @@ class InfoPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ClayStagger(index: 0, child: _Header(title: title, subtitle: subtitle)),
+                        _Header(title: title, subtitle: subtitle),
                         const SizedBox(height: 28),
                         for (var i = 0; i < children.length; i++) ...[
                           if (i > 0) const SizedBox(height: 20),
-                          ClayStagger(index: i + 1, child: children[i]),
+                          children[i],
                         ],
                         if (footnote != null) ...[
                           const SizedBox(height: 28),
@@ -293,7 +294,7 @@ class InfoLinks extends StatelessWidget {
             icon: Icons.open_in_new_rounded,
             size: ClayButtonSize.compact,
             color: AppColors.primary,
-            onPressed: () => LinkOpener.open(entry.value),
+            onPressed: () => context.read<ExternalLinkService>().open(entry.value),
           ),
       ],
     );

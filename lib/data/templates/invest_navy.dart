@@ -4,7 +4,7 @@ import '../../core/layout/layout_anchors.dart';
 import '../../models/canvas_device_item.dart';
 import '../../models/canvas_text_item.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// Editorial finance set: serif headlines on navy and white, every screen
@@ -19,7 +19,7 @@ ProjectTemplate investNavyTemplate() {
     description: 'Serif headlines on navy and white with a split backdrop, a quote screen and an angled phone collage.',
     previewGradient: const [_InvestScreen.navy, Color(0xFF3A4A9A), Colors.white],
     previewImage: 'assets/template_previews/invest_navy.webp',
-    platform: TargetPlatformType.appStore,
+    platform: StoreTarget.appStore,
     initialScreenshots: [
       _InvestScreen.typeOnly(),
       _InvestScreen.collage(),
@@ -62,8 +62,8 @@ class _InvestScreen {
   static double get _subtitleAnchor => LayoutAnchors.forMode(LayoutMode.titleTopDeviceBottom).subtitle;
 
   /// Screens 3–6: centred serif headline and a sans line under it.
-  TemplateData build() {
-    return TemplateData(
+  MockupScreen build() {
+    return MockupScreen(
       titleText: title,
       subtitleText: subtitle,
       titleFont: serif,
@@ -93,12 +93,12 @@ class _InvestScreen {
   /// Screen 1: big left-aligned headline and promise on navy, a quote on the
   /// white band. The app keeps one phone per screen, so it waits off the
   /// right edge (select it from Layers to bring it in).
-  static TemplateData typeOnly() {
+  static MockupScreen typeOnly() {
     const left = 142.0;
     const title = 'Smart\nInvesting\nMade\nSimple';
     const promise = 'Grow your\nmoney with\nconfidence';
     const quote = '“The best\ninvesting app\nI have used\nso far”';
-    return TemplateData(
+    return MockupScreen(
       titleText: title,
       subtitleText: promise,
       titleFont: serif,
@@ -140,8 +140,8 @@ class _InvestScreen {
 
   /// Screen 2: three phones tilted 12° — one bleeding off the left edge, one
   /// off the top right corner, one off the bottom right corner.
-  static TemplateData collage() {
-    return const TemplateData(
+  static MockupScreen collage() {
+    return const MockupScreen(
       titleText: '',
       subtitleText: '',
       customBackgroundColor: Colors.white,

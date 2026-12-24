@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../viewmodels/app_navigation_viewmodel.dart';
 import '../../../viewmodels/library_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 
-/// "You have an unfinished project" with Resume / Discard. Hidden when
+/// "You have a saved draft" with Resume / Discard. Hidden when
 /// there is no draft.
 class SavedDraftBanner extends StatelessWidget {
   const SavedDraftBanner({super.key});
@@ -37,7 +38,7 @@ class SavedDraftBanner extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: const [
         Text(
-          'You have an unfinished project',
+          'You have a saved draft',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
@@ -56,7 +57,11 @@ class SavedDraftBanner extends StatelessWidget {
     final List<Widget> actions = [
       ClayButton.text(label: 'Discard', onPressed: () => library.discardSavedDraft()),
       const SizedBox(width: 8),
-      ClayButton.primary(label: 'Resume', icon: Icons.play_arrow_rounded, onPressed: () => library.restoreSavedDraft()),
+      ClayButton.primary(
+        label: 'Resume',
+        icon: Icons.play_arrow_rounded,
+        onPressed: () => context.read<AppNavigationViewModel>().restoreSavedDraft(),
+      ),
     ];
 
     return Padding(

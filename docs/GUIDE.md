@@ -1,8 +1,8 @@
-# Mokuply · Complete User Guide & Feature Manual
+# Mockuply · Complete User Guide & Feature Manual
 
-Welcome to the official documentation for **Mokuply**, the 100% client-side, open-source mobile mockup studio for the Apple App Store and Google Play Store.
+Welcome to the official documentation for **Mockuply**, the 100% client-side, open-source mobile mockup studio for the Apple App Store and Google Play Store.
 
-This comprehensive guide covers every tool, layout mode, design system detail, keyboard shortcut, and workflow trick in Mokuply.
+This comprehensive guide covers every tool, layout mode, design system detail, keyboard shortcut, and workflow trick in Mockuply.
 
 ---
 
@@ -10,7 +10,7 @@ This comprehensive guide covers every tool, layout mode, design system detail, k
 
 1. [Core Philosophy & Architecture](#1-core-philosophy--architecture)
 2. [Getting Started](#2-getting-started)
-3. [The Mokuply Interface](#3-the-mokuply-interface)
+3. [The Mockuply Interface](#3-the-mockuply-interface)
 4. [The Dual-Store Workflow & Unified Canvas](#4-the-dual-store-workflow--unified-canvas)
 5. [Managing Screens & The Strip](#5-managing-screens--the-strip)
 6. [Canvas Elements & Manipulation](#6-canvas-elements--manipulation)
@@ -21,7 +21,7 @@ This comprehensive guide covers every tool, layout mode, design system detail, k
    - [Direct Canvas Handles & Magnetic Snapping](#direct-canvas-handles--magnetic-snapping)
 7. [Template System & Portability](#7-template-system--portability)
    - [Saving to Browser Gallery](#saving-to-browser-gallery)
-   - [Exporting & Importing `.mokuply` Files](#exporting--importing-mokuply-files)
+   - [Exporting & Importing `.zip` Template Packages](#exporting--importing-zip-template-packages)
    - [Contributor Dart Code Generator](#contributor-dart-code-generator)
 8. [Draft Autosave & Session Recovery](#8-draft-autosave--session-recovery)
 9. [Export Pipeline & Technical Specifications](#9-export-pipeline--technical-specifications)
@@ -35,116 +35,116 @@ This comprehensive guide covers every tool, layout mode, design system detail, k
 ## 1. Core Philosophy & Architecture
 
 ### 100% In-Browser & Private
-Unlike traditional design web-apps that upload your mockups, unreleased app screenshots, and confidential graphics to cloud servers, **Mokuply processes everything locally inside your browser memory**.
+Unlike traditional design web-apps that upload your mockups, unreleased App Screenshots, and confidential graphics to cloud servers, **Mockuply processes everything locally inside your browser memory**.
 - **No telemetry or tracker scripts**: No third-party analytics watching your canvas.
-- **Zero remote uploads**: Screenshot bitmaps, image overlays, and project templates stay within your machine's sandbox.
-- **CanvasKit Engine**: Powered by Flutter's WebAssembly CanvasKit backend, providing hardware-accelerated 60 FPS graphics and desktop-grade text rendering.
+- **Zero remote uploads**: App Screenshots, image Elements, Backdrop images, and Templates stay within your machine's sandbox.
+- **Wasm / Skwasm Engine**: Built with `flutter build web --release --wasm`, delivering hardware-accelerated rendering via Skwasm (with automatic CanvasKit/JS fallback).
+- **Zero-Blur Clay & Fast Defaults**: Clay surfaces use zero-blur inner bevels and lightweight shadows, the workspace defaults to a single active **Store** row for fast editing, and an **Instant motion** toggle disables transition durations when preferred.
 
 ### The "Design Once, Publish Everywhere" Model
-Publishing to both stores traditionally requires opening two design files, manually resizing frames, and coping with mismatched dimensions. Mokuply solves this through a **Unified Design Space of 1320×2868**:
-- You compose typography, device tilts, and badges on one master canvas.
-- When switching between iOS and Android, Mokuply keeps the footprint identical while swapping the hardware chassis (iPhone 16 Pro Max Dynamic Island ↔ Galaxy S26 Ultra hole-punch).
+Publishing to both Stores traditionally requires opening two design files, manually resizing frames, and coping with mismatched dimensions. Mockuply solves this through a **Unified Design Space of 1320×2868**:
+- You compose typography, device tilts, and badges once per **Screen**.
+- When switching between App Store and Google Play, Mockuply keeps the footprint identical while swapping the hardware chassis (iPhone 16 Pro Max Dynamic Island ↔ Galaxy S26 Ultra hole-punch).
 
 ---
 
 ## 2. Getting Started
 
 ### The Home Portal
-When opening Mokuply, you arrive at the home view:
-- **Hero Area**: Instant access to jump into the editor or browse templates.
-- **Saved Draft Banner**: If you previously worked on a project, Mokuply detects your local draft and displays a quick-resume banner.
-- **Starter Template Gallery**: Pre-crafted, high-converting design sets categorized for different app styles (Productivity, SaaS, Clean Minimalist, Dark Neon).
-- **Import Button**: Load any `.mokuply` file from your computer.
+When opening Mockuply, you arrive at the home view:
+- **Hero Area**: Instant access to jump into the editor or browse Templates.
+- **Saved Draft Banner**: If you previously worked on a Project, Mockuply detects your local **Draft** and displays a quick-resume banner.
+- **Starter Template Gallery**: Pre-crafted design sets categorized for different app styles, rendered lazily as you scroll.
+- **Import Button**: Load any **`.zip` Template package** (or legacy **`.mokuply` JSON** file) from your computer.
 
 ### Creating Your First Project
-1. Choose any template card from the gallery (e.g. *Team Organize* or *SaaS Modern*), or start fresh.
-2. The interactive editor workspace loads immediately with pre-configured screens.
-3. Replace the placeholder screenshots with your real app screens by clicking any device frame.
+1. Choose any Template card from the gallery (e.g. *Team Organize* or *SaaS Modern*), or start fresh.
+2. The interactive editor workspace loads immediately with pre-configured **Screens**.
+3. Replace the placeholder images with your real **App Screenshots** by selecting a Phone Frame and uploading.
 
 ---
 
-## 3. The Mokuply Interface
+## 3. The Mockuply Interface
 
 The editor interface is crafted with a soft, tactile **Claymorphism design system**:
 
 ```
 +-----------------------------------------------------------------------------------+
-|  [< Home]  (Logo) Mokuply          [App Store | Google Play]  [Reset] [Save] [Download] |
+|  [< Home]  (Logo) Mockuply         [App Store | Google Play]  [Reset] [Save] [Download] |
 +-----------------------------------------------------------------------------------+
-| [Add Frame] |                                                |                    |
-| [Add Text ] |   SCREEN 1 TAB       SCREEN 2 TAB      (+)     |  INSPECTOR PANEL   |
-| [Add Image] |  +--------------+   +--------------+           |                    |
-| [Upload]    |  |              |   |              |           |  • Frame Styling   |
-|             |  |   App Store  |   |   App Store  |           |  • Typography      |
-| [Layout   ] |  |     Row      |   |     Row      |           |  • Gradients       |
-| [Backdrop ] |  +--------------+   +--------------+           |  • Layer Order     |
-| [Both/One ] |  |  Google Play |   |  Google Play |           |                    |
-| [Reset Pos] |  |     Row      |   |     Row      |           |                    |
-|             |  +--------------+   +--------------+           |                    |
-+-------------+------------------------------------------------+--------------------+
-|                                [ - ] ====[Zoom 35%]==== [ + ] [Fit] [100%]        |
+| [Frame  ] |                                                |                    |
+| [Text   ] |   SCREEN 1 TAB       SCREEN 2 TAB      (+)     |  INSPECTOR PANEL   |
+| [Image  ] |  +--------------+   +--------------+           |                    |
+| [Shot   ] |  |              |   |              |           |  • Layers          |
+|           |  | Active Store |   | Active Store |           |  • Frame Styling   |
+| [Layout ] |  |  Row (def.)  |   |  Row (def.)  |           |  • Typography      |
+| [Backdrop]|  +--------------+   +--------------+           |  • Backdrop        |
+| [One/Both]|  (Toggle "Both" to stack App Store + Google Play)                   |
+| [Reset  ] |                                                |                    |
++-----------+------------------------------------------------+--------------------+
+|                              [ - ] ====[Zoom 35%]==== [ + ] [Fit] [100%]        |
 +-----------------------------------------------------------------------------------+
 ```
 
 ### 1. Floating Header Navbar
-- **Back Button**: Returns to the home portal.
-- **Store Platform Switcher**: Toggle the active store view (`Apple App Store` vs `Google Play`).
-- **Reset Set**: Restores default layout settings if you want a clean slate.
-- **Save Template**: Opens the template creator dialog to save locally or export a `.mokuply` file.
+- **Back Button**: Saves the active **Draft** and returns to the home portal.
+- **Store Switcher**: Toggle the active **Store** (`App Store` vs `Google Play`) without mutating Screen models.
+- **Reset Set**: Restores the starter reset set for a clean slate.
+- **Save Template**: Opens the Template dialog to save to your browser gallery, download a `.zip` Template package, or copy the Dart snippet.
 - **Download**: Opens the high-resolution batch export dialog.
 
 ### 2. Left Action Rail
-A 56px vertical clay bar hosting fast creation and navigation tools:
-- **Frame**: Adds an additional phone device frame to the current screen.
-- **Text**: Adds a freeform text layer (callouts, feature tags, prices).
-- **Image**: Opens the native file picker to place a logo, sticker, or badge.
-- **Shot (Upload)**: Prompts for a screenshot to insert into the selected frame.
-- **Layout**: Opens the layout presets inspector (Angled, Centered, Full Bleed, etc.).
-- **Backdrop**: Opens the canvas background inspector (Gradients, solid colors, cover images).
-- **Both / One**: Toggles between viewing both stores simultaneously in stacked rows or focusing on a single store.
-- **Reset**: Resets all canvas element positions, scales, and rotations on the active screen back to baseline.
+A vertical clay bar hosting fast creation and navigation tools:
+- **Frame**: Adds an additional Phone Frame Element to the active Screen.
+- **Text**: Adds a freeform text Element (callouts, feature tags, prices).
+- **Image**: Opens the native file picker to place a logo, sticker, or badge Element.
+- **Shot (Upload)**: Prompts for an **App Screenshot** to insert into the selected Phone Frame for the active Store.
+- **Layout**: Opens the Layout presets section of the Screen Inspector.
+- **Backdrop**: Opens the **Backdrop** section (preset gradients, solid colors, Backdrop images).
+- **One / Both**: Defaults to showing **One** active Store row for responsiveness; click to stack **Both** App Store and Google Play rows simultaneously.
+- **Reset**: Resets all Element positions, scales, and rotations on the active Screen back to baseline.
 
-### 3. Dual-Store Strip Canvas
-Screens sit side by side as a horizontal strip with interactive tabs above each screen. The canvas supports seamless panning and zooming.
+### 3. Screen Strip Canvas
+Screens sit side by side as a horizontal strip with interactive tabs above each Screen. Each Screen updates via its own isolated state notifier, so editing one Screen never rebuilds untouched Screens. The canvas supports smooth panning and zooming.
 
 ### 4. Contextual Inspector Panel
-The right panel automatically adapts based on what you select:
-- Nothing selected → **Screen & Layout Settings** (Backgrounds, layout presets, screen title/subtitle).
-- Device Frame selected → **Device Frame Inspector** (Phone skin, scale, tilt angle, shadow, screenshot upload).
-- Text selected → **Text Inspector** (Font family, size, weight, color, alignment).
-- Image selected → **Image Inspector** (Scale, opacity, layer reordering).
+The right panel lists **Layers** for the active Screen and adapts based on which Element you select:
+- Nothing selected → **Screen Inspector** (`Layout` presets and `Backdrop` controls).
+- Phone Frame selected → **Frame Inspector** (App Screenshot slots, chassis style, scale, tilt angle, shadow).
+- Text Element selected → **Text Inspector** (font family, size, weight, color, alignment).
+- Image Element selected → **Image Inspector** (scale, opacity, rotation).
 
 ### 5. Canvas Zoom Bar
 Located at the bottom:
 - Zoom slider (`15%` to `150%`).
-- `Fit`: Automatically calculates scale to fit your entire project strip onto your display.
+- `Fit`: Automatically calculates scale to fit your entire Project strip onto your display.
 - `100%`: Zooms to true 1:1 pixel rendering.
 
 ---
 
-## 4. The Dual-Store Workflow & Unified Canvas
+## 4. The Store Workflow & Unified Canvas
 
 ### The 1320×2868 Design Space
 Apple App Store 6.9" displays require a resolution of **1320×2868 pixels**. Google Play accepts flexible portrait resolutions up to 4K.
 
-Mokuply standardizes on **1320×2868** as the unified coordinate space:
-1. Every element's position, font size, and device scale is calculated relative to this reference frame.
-2. When exporting for Apple, it outputs a pristine 1320×2868 PNG.
-3. When exporting for Google Play, it renders the exact same proportional layout with Galaxy hardware, guaranteeing consistency across both stores.
+Mockuply standardizes on **1320×2868** as the unified coordinate space:
+1. Every Element's position, font size, and frame scale is calculated relative to this reference frame.
+2. When exporting for App Store, it outputs a pristine 1320×2868 PNG.
+3. When exporting for Google Play, it renders the exact same proportional layout with Galaxy hardware, guaranteeing consistency across both Stores.
 
 ### Store-Aware Chassis Swapping
-When you toggle between stores or view both simultaneously:
-- **Apple App Store Target**: Renders the **iPhone 16 Pro Max** with precision Dynamic Island cutout, rounded screen corners, and metallic rim.
-- **Google Play Target**: Renders the **Samsung Galaxy S26 Ultra** with centered front camera punch-hole and edge radius.
+When you toggle between Stores or enable both rows:
+- **App Store**: Renders the **iPhone 16 Pro Max** with precision Dynamic Island cutout, rounded screen corners, and metallic rim.
+- **Google Play**: Renders the **Samsung Galaxy S26 Ultra** with centered front camera punch-hole and edge radius.
 - Both frames occupy the exact same outer bounding box, so text below or above never needs manual readjustment!
 
-### Independent Screenshot Slots
-A realistic mockup often features an iOS-specific UI (SF Pro icons, iOS navigation bar) and an Android-specific UI (Material 3 navigation, Android status bar).
+### Independent App Screenshot Slots
+A realistic mockup often features an iOS-specific UI and an Android-specific UI.
 
-Mokuply frames hold **two screenshot buffers simultaneously**:
-- Upload an iOS screenshot when previewing Apple App Store.
-- Upload an Android screenshot when previewing Google Play.
-- Mokuply remembers both, automatically displaying the matching screenshot for each store!
+Mockuply Phone Frames hold **two App Screenshot buffers simultaneously**:
+- Upload an iPhone App Screenshot when targeting App Store.
+- Upload an Android App Screenshot when targeting Google Play.
+- Mockuply remembers both (and falls back to the other slot when one is empty), automatically displaying the matching App Screenshot for each Store!
 
 ---
 
@@ -161,7 +161,7 @@ Mokuply frames hold **two screenshot buffers simultaneously**:
 - Open the tab menu (`…`) and choose **Move left** or **Move right** to re-sequence your story strip.
 
 ### ✨ The "Apply Style to All Screens" Magic Button
-Tuning gradients and typography across 6 screens one-by-one is tedious. Mokuply includes a batch styling feature:
+Tuning gradients and typography across 6 Screens one-by-one is tedious. Mockuply includes a batch styling feature:
 1. Customize Screen 1 with your chosen gradient, font family, headline color, and subtitle styling.
 2. Click the `…` menu on Screen 1's tab.
 3. Select **"Apply this style to all screens"**.
@@ -182,7 +182,7 @@ Tuning gradients and typography across 6 screens one-by-one is tedious. Mokuply 
 - **Multi-Device Mockups**: Click **Add Frame** on the left rail to add a second or third device to the same screen (ideal for showing chat between two users or iPad/iPhone side-by-side).
 
 ### Typography & Google Fonts
-Mokuply provides three levels of text:
+Mockuply provides three levels of text:
 1. **Title**: The primary hook (e.g. *"Track Expenses with AI"*).
 2. **Subtitle**: The supporting value proposition (e.g. *"Instant receipt scanning in 40+ currencies"*).
 3. **Custom Text Layers**: Freeform floating labels, badges, or review testimonials.
@@ -231,14 +231,15 @@ When an element is selected on the canvas:
 3. Click **Save to gallery**.
 4. The template is saved in your browser's local database and will appear in your Home template grid permanently.
 
-### Exporting & Importing `.mokuply` Files
-- In the **Save template** dialog, click **Download `.mokuply` file**.
-- This generates a portable JSON file containing all layout coordinates, fonts, color palettes, and settings.
-- Anyone can click **Import template** on the Home screen to load your file and continue editing.
+### Exporting & Importing `.zip` Template Packages
+- In the **Save template** dialog, click **Download `.zip` template**.
+- This generates a self-contained **`.zip` Template package** containing `template.json` plus all **App Screenshots**, **Backdrop** images, and custom image Elements under `assets/`.
+- Anyone can click **Import template** on the Home screen to load your `.zip` Template package and continue editing.
+- **Legacy `.mokuply` JSON files** are still accepted when importing (text and layout metadata only).
 
 ### Contributor Dart Code Generator
-For developers and open-source contributors wanting to contribute built-in templates to the Mokuply repository:
-1. Design your template in the editor.
+For developers and open-source contributors wanting to contribute built-in Templates to the Mockuply repository:
+1. Design your Template in the editor.
 2. Open **Save template** > switch to the **Contributor Dart Snippet** tab.
 3. Click **Copy Dart Code**.
 4. Paste the generated code directly into `lib/data/templates/` and submit a Pull Request!
@@ -247,10 +248,11 @@ For developers and open-source contributors wanting to contribute built-in templ
 
 ## 8. Draft Autosave & Session Recovery
 
-Mokuply features an automated draft persistence engine:
-- Every change (moving an element, modifying text, switching gradients) is debounced and stored in browser `localStorage`.
-- If you accidentally close your tab or browser, returning to Mokuply displays a **"Resume your previous draft"** banner.
-- Click **Resume Draft** to restore your exact workspace with all images and coordinates intact.
+Mockuply features an automated **Draft** persistence engine that survives browser reloads **with all images intact**:
+- Every change (moving an Element, editing text, switching Backdrops, or uploading images) is debounced and saved locally.
+- JSON text and layout metadata are stored in `localStorage` (`mokuply_active_draft_v1`), while binary assets (**App Screenshots**, **Backdrop** images, and custom image Elements) are stored as a zip bundle in **IndexedDB** (`mokuply_active_draft_assets_v1`).
+- Returning to Mockuply displays a **"Resume your previous draft"** banner. Legacy JSON-only Drafts saved by earlier versions continue to load gracefully.
+- Click **Resume Draft** to restore your exact Project with all images and coordinates intact.
 
 ---
 
@@ -258,7 +260,7 @@ Mokuply features an automated draft persistence engine:
 
 ### High-Resolution Render Pipeline
 Unlike browser screen-capture extensions that take blurry screenshots of the DOM:
-1. Mokuply spins up an offscreen Flutter repaint boundary at the true native target resolution (**1320×2868**).
+1. Mockuply spins up an offscreen Flutter repaint boundary at the true native target resolution (**1320×2868**).
 2. It re-evaluates all vector paths, text kerning, and image textures at 100% pixel density.
 3. Images are exported as pristine, uncompressed 32-bit PNGs.
 
@@ -276,7 +278,7 @@ Click **Download** in the top navbar to open the export modal:
 
 ## 10. App Store Optimization (ASO) Playbook
 
-High-converting screenshots can increase app downloads by over 30%. Follow these proven guidelines when designing with Mokuply:
+High-converting screenshots can increase app downloads by over 30%. Follow these proven guidelines when designing with Mockuply:
 
 1. **The 3-Second Hook on Screen 1**:
    - 80% of users never swipe past the second screenshot.
@@ -316,32 +318,32 @@ High-converting screenshots can increase app downloads by over 30%. Follow these
 ## 12. Troubleshooting & FAQ
 
 ### Q: Why do my fonts not load when offline?
-> Mokuply utilizes Google Fonts, which fetches web font binaries on first use. Once a font is loaded, your browser caches it locally. For fully offline workflows, the standard system fallbacks are utilized.
+> Mockuply utilizes Google Fonts, which fetches web font binaries on first use inside the deferred editor. Once a font is loaded, your browser caches it locally. The app UI itself uses bundled local Nunito font assets.
 
 ### Q: What is the exact screenshot size I should capture from my simulator?
-> Any portrait screenshot works! Mokuply automatically scales and centers your screenshot inside the phone chassis bezel with high-quality bicubic resampling. For best results, use standard high-res simulator screenshots (e.g. 1290×2796 or 1179×2556).
+> Any portrait screenshot works! Mockuply automatically scales and centers your screenshot inside the phone chassis bezel with high-quality bicubic resampling. For best results, use standard high-res simulator screenshots (e.g. 1290×2796 or 1179×2556).
 
-### Q: Will Mokuply ever add iPad or Android Tablet mockups?
-> Tablet support is planned on our public roadmap! Because Mokuply's layout architecture is built on flexible `DesignSpace` fractions, tablet frame specs will integrate smoothly into the existing multi-canvas workspace.
+### Q: Will Mockuply ever add iPad or Android Tablet mockups?
+> Tablet support is planned on our public roadmap! Because Mockuply's layout architecture is built on flexible `DesignSpace` fractions, tablet frame specs will integrate smoothly into the existing multi-canvas workspace.
 
-### Q: Where are my drafts stored?
-> In your browser's HTML5 `localStorage` / IndexedDB. Clearing browser site data will reset saved local drafts, so make sure to download important projects as `.mokuply` files.
+### Q: Where are my Drafts and custom Templates stored?
+> In your browser's `localStorage` (JSON metadata) and **IndexedDB** (binary **App Screenshots**, **Backdrop** images, and custom image Elements). Clearing browser site data resets local storage, so download important Projects as **`.zip` Template packages**.
 
 ---
 
 ## 13. AI Agent & MCP Automation (Claude & Antigravity)
 
-Mokuply includes a dedicated **Model Context Protocol (MCP)** server (`tools/mcp-server`) that enables AI assistants like **Antigravity**, **Claude (Desktop & Code)**, and Cursor to design, screenshot, and manage mockups automatically:
+Mockuply includes a dedicated **Model Context Protocol (MCP)** server (`tools/mcp-server`) that enables AI assistants like **Antigravity**, **Claude (Desktop & Code)**, and Cursor to design, screenshot, and manage mockups automatically:
 
 - **Simulator Screen Capture**: Automatically grab screenshots from running iOS Simulators (`xcrun simctl`) and Android Emulators (`adb`).
 - **Cross-Platform**: Full support across **macOS**, **Linux**, and **Windows**.
-- **Automated ASO Copy & Layouts**: AI generates high-converting marketing copy and packages dual-store `.mokuply` files.
-- **Instant Browser Studio Launch**: Opens Mokuply Web with your mockups pre-loaded via local bridge (`http://127.0.0.1:4004`).
+- **Automated ASO Copy & Layouts**: AI generates high-converting marketing copy and packages dual-Store Templates.
+- **Instant Browser Studio Launch**: Opens Mockuply Web with your mockups pre-loaded via the local bridge (`http://127.0.0.1:4004`, served with `Cross-Origin-Resource-Policy: cross-origin` so imports work under credentialless COEP).
 
 👉 **Read the complete guide: [MCP & AI Agent Guide](MCP_AI_AGENT_GUIDE.md)**
 
 ---
 
 <div align="center">
-  <sub>Mokuply is built for the global developer community under the MIT License.</sub>
+  <sub>Mockuply is built for the global developer community under the MIT License.</sub>
 </div>

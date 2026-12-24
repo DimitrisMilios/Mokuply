@@ -5,20 +5,20 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
-import '../../core/motion/clay_motion.dart';
 
 /// The clay surface. Paints, inside a rounded rect:
 ///
-/// 1. an outer floating shadow (object floats), skipped when [sunken];
-/// 2. the fill;
-/// 3. an inner highlight top-left and an inner shade bottom-right
-///    (object is thick). When [pressed] or [sunken] the pair swaps sides.
+/// 1. a single analytic outer floating shadow (object floats), skipped when [sunken];
+/// 2. the fill with subtle directional volume shading;
+/// 3. zero-blur inner highlight (top-left) and inner shade (bottom-right)
+///    bevels (object is thick). When [pressed] or [sunken] the pair swaps sides.
 ///
 /// Every parameter lerps, so it works with `DecorationTween`,
 /// `AnimatedContainer`, and the spring-driven controls in the kit.
 ///
-/// Performance: blur radii are constant. Hover and press animate [lift],
-/// [pressed] and opacities only, never the blur.
+/// Performance (ADR-0001): blur radius is constant on the single filled outer
+/// shadow, inner bevels use zero-blur clipped strokes, and outline-wobble
+/// ripple deformation is disabled.
 class ClayDecoration extends Decoration {
   final Color color;
   final double radius;
@@ -47,8 +47,8 @@ class ClayDecoration extends Decoration {
   final Color shadeColor;
   final Color shadowColor;
 
-  /// Surface ripple time in seconds since the last poke. Negative or zero
-  /// means no ripple. Only large surfaces should use this.
+  /// Retained for API compatibility with existing callers; ignored by the
+  /// zero-blur painter (outline wobble is disabled per ADR-0001).
   final double rippleTime;
   final double rippleAmp;
 
@@ -276,29 +276,31 @@ class ClayDecoration extends Decoration {
       shadeOpacity, edgeOpacity, highlightColor, shadeColor, shadowColor, rippleTime, rippleAmp);
 }
 
-/// Paints with rounded-rect primitives only (never generic paths), so the
-/// GPU takes its fast analytic paths for the blurred shadows and the clip.
+/// Paints with rounded-rect primitives only (never generic paths), zero
+/// stroked `MaskFilter.blur` passes, and at most a single analytic filled
+/// outer shadow with constant blur radius (ADR-0001).
 class _ClayBoxPainter extends BoxPainter {
   final ClayDecoration d;
 
   _ClayBoxPainter(this.d, VoidCallback? onChanged) : super(onChanged);
 
-  static const double _outerSigma = 14.0; // ~ blur 28
-  static const double _edgeSigma = 4.0; // ~ blur 8
+  static const double _outerSigma = 12.0; // constant analytic outer shadow
   static const MaskFilter _outerBlur = MaskFilter.blur(BlurStyle.normal, _outerSigma);
-  static const MaskFilter _edgeBlur = MaskFilter.blur(BlurStyle.normal, _edgeSigma);
 
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final size = configuration.size;
     if (size == null || size.isEmpty) return;
-    final shape = _shape(offset & size);
+    final rect = offset & size;
+    final shape = _shape(rect);
 
     final press = d.pressed.clamp(0.0, 1.0);
     // 0 = raised lighting, 1 = inverted lighting.
     final invert = d.sunken ? 1.0 : press;
+    // +1 raised (highlight top-left, shade bottom-right), -1 inverted.
+    final sign = 1.0 - 2.0 * invert;
 
-    // 1. Outer shadows (object floats). Skipped on wells.
+    // 1. Single analytic filled outer shadow (object floats). Skipped on wells.
     if (!d.sunken && d.shadowOpacity > 0.001) {
       final lift = ui.lerpDouble(d.lift, 2.0, press)!;
       final opacity = d.shadowOpacity * (1 - 0.6 * press);
@@ -308,64 +310,73 @@ class _ClayBoxPainter extends BoxPainter {
           ..color = d.shadowColor.withValues(alpha: opacity.clamp(0, 1))
           ..maskFilter = _outerBlur,
       );
-      if (d.edgeOpacity > 0.001) {
-        canvas.drawRRect(
-          shape.shift(Offset(0, ui.lerpDouble(4, 1, press)!)),
-          Paint()
-            ..color = d.shadowColor.withValues(alpha: (d.edgeOpacity * (1 - press)).clamp(0, 1))
-            ..maskFilter = _edgeBlur,
-        );
-      }
     }
 
-    // 2. Fill. Darkens 6 % when pressed.
+    // 2. Fill. Darkens 6 % when pressed, with subtle volume shading so the
+    //    surface reads as tactile clay without blurred inner strokes.
     final fill = press > 0 ? Color.lerp(d.color, _darken(d.color, 0.06), press)! : d.color;
-    canvas.drawRRect(shape, Paint()..color = fill);
-
-    // 3. Inner lighting. Clip to the shape and stroke an offset copy; only the
-    //    part inside the clip survives, which gives the inset shadow look.
     final depth = d.depth;
-    final bool highlight = d.highlightOpacity > 0.001;
-    final bool shade = d.shadeOpacity > 0.001;
-    if (depth <= 0.01 || (!highlight && !shade)) return;
+    final bool hasHighlight = d.highlightOpacity > 0.001;
+    final bool hasShade = d.shadeOpacity > 0.001;
+    final fillPaint = Paint()..color = fill;
+    if (fill.a > 0.001 && depth > 0.01 && (hasHighlight || hasShade)) {
+      final hiAmt = (d.highlightOpacity * 0.14 * fill.a).clamp(0.0, 0.25);
+      final shAmt = (d.shadeOpacity * 0.10 * fill.a).clamp(0.0, 0.20);
+      final topLeft = d.sunken || press > 0.5
+          ? Color.lerp(fill, d.shadeColor, shAmt)!
+          : Color.lerp(fill, d.highlightColor, hiAmt)!;
+      final bottomRight = d.sunken || press > 0.5
+          ? Color.lerp(fill, d.highlightColor, hiAmt)!
+          : Color.lerp(fill, d.shadeColor, shAmt)!;
+      fillPaint.shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          topLeft.withValues(alpha: fill.a),
+          fill,
+          bottomRight.withValues(alpha: fill.a),
+        ],
+        stops: const [0.0, 0.5, 1.0],
+      ).createShader(rect);
+    }
+    canvas.drawRRect(shape, fillPaint);
 
-    final offsetAmount = depth * (1 - 2 * invert); // +depth raised, -depth inverted
-    final blur = MaskFilter.blur(BlurStyle.normal, depth);
+    // 3. Zero-blur inner bevels. Clip to the shape and stroke two layered
+    //    offset bands (a soft wider cushion and a crisp narrow crest).
+    //    Shifting (+delta, +delta) keeps the stroke inside the top-left edge;
+    //    shifting (-delta, -delta) keeps it inside the bottom-right edge.
+    if (depth <= 0.01 || (!hasHighlight && !hasShade)) return;
+
+    final cushionWidth = depth * 1.4;
+    final crestWidth = math.min(depth * 0.6, 2.5);
+    final cushionShift = cushionWidth * 0.5 * sign;
+    final crestShift = crestWidth * 0.5 * sign;
+
     canvas.save();
     canvas.clipRRect(shape);
-    if (highlight) {
-      canvas.drawRRect(
-        shape.shift(Offset(-offsetAmount, -offsetAmount)),
-        _stroke(depth, d.highlightColor.withValues(alpha: d.highlightOpacity.clamp(0, 1)), blur),
-      );
+    if (hasHighlight) {
+      final hiCushion = d.highlightColor.withValues(alpha: (d.highlightOpacity * 0.24).clamp(0, 1));
+      final hiCrest = d.highlightColor.withValues(alpha: (d.highlightOpacity * 0.58).clamp(0, 1));
+      canvas.drawRRect(shape.shift(Offset(cushionShift, cushionShift)), _stroke(cushionWidth, hiCushion));
+      canvas.drawRRect(shape.shift(Offset(crestShift, crestShift)), _stroke(crestWidth, hiCrest));
     }
-    if (shade) {
-      canvas.drawRRect(
-        shape.shift(Offset(offsetAmount, offsetAmount)),
-        _stroke(depth, d.shadeColor.withValues(alpha: d.shadeOpacity.clamp(0, 1)), blur),
-      );
+    if (hasShade) {
+      final shCushion = d.shadeColor.withValues(alpha: (d.shadeOpacity * 0.24).clamp(0, 1));
+      final shCrest = d.shadeColor.withValues(alpha: (d.shadeOpacity * 0.58).clamp(0, 1));
+      canvas.drawRRect(shape.shift(Offset(-cushionShift, -cushionShift)), _stroke(cushionWidth, shCushion));
+      canvas.drawRRect(shape.shift(Offset(-crestShift, -crestShift)), _stroke(crestWidth, shCrest));
     }
     canvas.restore();
   }
 
-  static Paint _stroke(double depth, Color color, MaskFilter blur) => Paint()
+  static Paint _stroke(double width, Color color) => Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = depth * 2
-    ..color = color
-    ..maskFilter = blur;
+    ..strokeWidth = width
+    ..color = color;
 
   RRect _shape(Rect rect) {
     final r = math.min(d.radius, math.min(rect.width, rect.height) / 2);
-    if (d.rippleTime <= 0 || d.rippleAmp <= 0) {
-      return RRect.fromRectAndRadius(rect, Radius.circular(r));
-    }
-    // Surface ripple: nudge each corner by a damped sine, alternating sign so
-    // the outline wobbles rather than scales.
-    final a = rippleAt(d.rippleTime, amp: d.rippleAmp);
-    final b = rippleAt(d.rippleTime + 0.08, amp: d.rippleAmp);
-    final wobbled = Rect.fromLTRB(rect.left + a, rect.top - b, rect.right - a, rect.bottom + b);
-    final rad = math.min(r + a, math.min(wobbled.width, wobbled.height) / 2);
-    return RRect.fromRectAndRadius(wobbled, Radius.circular(rad));
+    return RRect.fromRectAndRadius(rect, Radius.circular(r));
   }
 
   static Color _darken(Color c, double amount) {

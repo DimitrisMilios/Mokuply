@@ -1,119 +1,105 @@
-import 'dart:math' as math;
-
-import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
-/// Spring presets. stiffness / damping / mass. Use these, never raw numbers.
-class ClaySprings {
-  ClaySprings._();
-
-  /// Press, hover, toggles.
-  static const snappy = SpringDescription(mass: 1, stiffness: 520, damping: 32);
-
-  /// Release overshoot, pucks, dialogs.
-  static const bouncy = SpringDescription(mass: 1, stiffness: 300, damping: 18);
-
-  /// Leading edge of a stretching blob, jelly release.
-  static const liquid = SpringDescription(mass: 1, stiffness: 180, damping: 14);
-
-  /// Panels sliding in, page transitions.
-  static const gentle = SpringDescription(mass: 1, stiffness: 160, damping: 24);
-
-  /// No overshoot. Used when reduced motion is on.
-  static const still = SpringDescription(mass: 1, stiffness: 520, damping: 60);
-}
-
+/// Crisp, GPU-friendly duration presets for Mockuply's clay UI kit.
+///
+/// All interactive transitions stay within ~100–160 ms so clicks feel
+/// immediate even on lightweight PCs. When Instant motion is active,
+/// [ClayMotion] maps every preset (except [toast] auto-dismissal) to
+/// [Duration.zero].
 class ClayDurations {
   ClayDurations._();
 
-  static const press = Duration(milliseconds: 90);
-  static const hover = Duration(milliseconds: 140);
-  static const stagger = Duration(milliseconds: 35);
-  static const crossfade = Duration(milliseconds: 180);
-  static const toast = Duration(seconds: 3);
+  static const Duration press = Duration(milliseconds: 100);
+  static const Duration hover = Duration(milliseconds: 120);
+  static const Duration control = Duration(milliseconds: 120);
+  static const Duration popover = Duration(milliseconds: 130);
+  static const Duration panel = Duration(milliseconds: 140);
+  static const Duration dialog = Duration(milliseconds: 150);
+  static const Duration crossfade = Duration(milliseconds: 140);
+  static const Duration stagger = Duration.zero;
+  static const Duration toast = Duration(seconds: 3);
 }
 
-/// Drives an AnimationController with a spring instead of a curve. Interruptible:
-/// calling again mid-flight starts from the current value and velocity.
-extension SpringTo on AnimationController {
-  TickerFuture springTo(
-    double target, {
-    SpringDescription spring = ClaySprings.snappy,
-    double? velocity,
-  }) {
-    final sim = SpringSimulation(spring, value, target, velocity ?? this.velocity);
-    return animateWith(sim);
-  }
-}
-
-/// A [Curve] shaped like a spring, for places that need a curve rather than a
-/// controller (route transitions, `AnimatedSize`, implicit widgets).
+/// Drives an [AnimationController] with a crisp ease-out curve.
 ///
-/// The simulation is sampled over [settleDuration]; use that same duration
-/// for the animation so the curve lands on 1.0.
-class ClaySpringCurve extends Curve {
-  final SpringDescription spring;
-  final Duration settleDuration;
-  final SpringSimulation _sim;
-
-  ClaySpringCurve(this.spring, {this.settleDuration = const Duration(milliseconds: 500)})
-      : _sim = SpringSimulation(spring, 0, 1, 0);
-
-  static final bouncy = ClaySpringCurve(ClaySprings.bouncy);
-  static final gentle = ClaySpringCurve(ClaySprings.gentle, settleDuration: const Duration(milliseconds: 450));
-  static final snappy = ClaySpringCurve(ClaySprings.snappy, settleDuration: const Duration(milliseconds: 300));
-  static final liquid = ClaySpringCurve(ClaySprings.liquid, settleDuration: const Duration(milliseconds: 650));
-
-  @override
-  double transformInternal(double t) {
-    if (t >= 1) return 1;
-    final seconds = t * settleDuration.inMicroseconds / Duration.microsecondsPerSecond;
-    return _sim.x(seconds);
+/// When [duration] is [Duration.zero] the controller snaps straight to [target]
+/// without scheduling a ticker frame.
+extension MotionTo on AnimationController {
+  TickerFuture motionTo(
+    double target, {
+    required Duration duration,
+    Curve curve = Curves.easeOutCubic,
+  }) {
+    if (duration == Duration.zero) {
+      stop();
+      value = target;
+      return TickerFuture.complete();
+    }
+    return animateTo(target, duration: duration, curve: curve);
   }
 }
 
-/// Reduced-motion aware settings for the clay kit.
+/// Reduced-motion / Instant-motion aware settings for the clay kit.
 class ClayMotion {
+  /// True when crisp ~100–160 ms transitions are enabled; false in Instant
+  /// motion mode (`Duration.zero`).
   final bool enabled;
 
   const ClayMotion({required this.enabled});
 
-  SpringDescription get snappy => enabled ? ClaySprings.snappy : ClaySprings.still;
-  SpringDescription get bouncy => enabled ? ClaySprings.bouncy : ClaySprings.still;
-  SpringDescription get liquid => enabled ? ClaySprings.liquid : ClaySprings.still;
-  SpringDescription get gentle => enabled ? ClaySprings.gentle : ClaySprings.still;
+  /// Crisp default motion preset (~100–160 ms ease-out).
+  const ClayMotion.crisp() : enabled = true;
 
-  Duration get stagger => enabled ? ClayDurations.stagger : Duration.zero;
+  /// Instant motion preset (`Duration.zero` transitions).
+  const ClayMotion.instant() : enabled = false;
 
-  /// Press squash amplitude (ingredient 1 of the jelly effect).
-  double get squash => enabled ? 0.12 : 0.03;
+  /// True when Instant motion (`Duration.zero`) is active.
+  bool get instant => !enabled;
 
-  /// Velocity skew and surface ripple are only on with full motion.
-  bool get skew => enabled;
-  bool get ripple => enabled;
+  /// Returns [base] when animations are enabled, or [Duration.zero] when
+  /// Instant motion is active.
+  Duration duration(Duration base) => enabled ? base : Duration.zero;
 
-  Duration staggerFor(int index) => stagger * index;
+  Duration get press => duration(ClayDurations.press);
+  Duration get hover => duration(ClayDurations.hover);
+  Duration get control => duration(ClayDurations.control);
+  Duration get popover => duration(ClayDurations.popover);
+  Duration get panel => duration(ClayDurations.panel);
+  Duration get dialog => duration(ClayDurations.dialog);
+  Duration get crossfade => duration(ClayDurations.crossfade);
+
+  /// Staggered entrances are disabled across the app for immediate UI.
+  Duration get stagger => Duration.zero;
+  Duration staggerFor(int index) => Duration.zero;
+
+  Curve get curve => Curves.easeOutCubic;
+  Curve get reverseCurve => Curves.easeInCubic;
+
+  /// Heavy decorative jelly/skew/ripple physics are disabled globally.
+  double get squash => 0.0;
+  bool get skew => false;
+  bool get ripple => false;
 
   static ClayMotion of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<ClayMotionScope>();
     if (scope != null) return scope.motion;
-    final disabled = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return ClayMotion(enabled: !disabled);
   }
 }
 
-/// Wrap the app in this. It reads `MediaQuery.disableAnimations` and exposes
-/// [ClayMotion.of] so every clay control respects reduced motion.
+/// Exposes [ClayMotion] to descendants so every clay control honors both the
+/// user's Instant-motion toggle and OS reduced-motion settings.
 class ClayMotionScope extends InheritedWidget {
   final ClayMotion motion;
 
   const ClayMotionScope({super.key, required this.motion, required super.child});
 
-  /// Builds the scope from the ambient MediaQuery.
+  /// Builds the scope from the ambient [MediaQuery.disableAnimations].
   static Widget fromMediaQuery({required Widget child}) {
     return Builder(
       builder: (context) {
-        final disabled = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         return ClayMotionScope(motion: ClayMotion(enabled: !disabled), child: child);
       },
     );
@@ -121,15 +107,4 @@ class ClayMotionScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ClayMotionScope oldWidget) => oldWidget.motion.enabled != motion.enabled;
-}
-
-/// Clamp helper for the velocity skew: `skewX = clamp(v * 0.0006, -0.18, 0.18)`.
-double skewForVelocity(double velocityPxPerSecond) {
-  return (velocityPxPerSecond * 0.0006).clamp(-0.18, 0.18);
-}
-
-/// Damped sine used by the surface ripple: `amp * sin(t * 2π * 2.2) * e^(-4t)`.
-double rippleAt(double t, {double amp = 3.0}) {
-  if (t <= 0) return 0;
-  return amp * math.sin(t * 2 * math.pi * 2.2) * math.exp(-4 * t);
 }

@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/store_specs.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
+import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
 
 /// Narrow left rail with the essential actions. Adding something selects it,
@@ -19,12 +20,12 @@ class ActionRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (nothingSelected, section, showBoth, platform) =
-        context.select<EditorViewModel, (bool, ScreenInspectorSection, bool, TargetPlatformType)>(
-      (vm) => (vm.selectedElementId == null, vm.screenSection, vm.showBothStores, vm.platform),
+    final (nothingSelected, section, showBoth, activeStore) =
+        context.select<EditorWorkspaceViewModel, (bool, ScreenInspectorSection, bool, StoreTarget)>(
+      (ws) => (ws.selectedElementId == null, ws.screenSection, ws.showBothStores, ws.activeStore),
     );
-    final vm = context.read<EditorViewModel>();
-    final motion = ClayMotion.of(context);
+    final editor = context.read<EditorViewModel>();
+    final workspace = context.read<EditorWorkspaceViewModel>();
 
     final items = <Widget>[
       const _RailSectionLabel('Add'),
@@ -33,28 +34,45 @@ class ActionRail extends StatelessWidget {
         icon: Icons.smartphone_rounded,
         label: 'Frame',
         tooltip: 'Add a phone frame',
-        onTap: () => vm.addDeviceFrame(),
+        onTap: () {
+          final index = workspace.selectedIndex;
+          final id = editor.addDeviceFrame(index);
+          workspace.selectElementOn(index, id);
+        },
       ),
       _RailButton(
         asset: 'text',
         icon: Icons.text_fields_rounded,
         label: 'Text',
         tooltip: 'Add a text element',
-        onTap: () => vm.addCustomTextElement(),
+        onTap: () {
+          final index = workspace.selectedIndex;
+          final id = editor.addCustomTextElement(index);
+          workspace.selectElementOn(index, id);
+        },
       ),
       _RailButton(
         asset: 'image',
         icon: Icons.add_photo_alternate_rounded,
         label: 'Image',
         tooltip: 'Add a logo, badge or graphic',
-        onTap: () => vm.pickAndAddCustomImageItem(),
+        onTap: () async {
+          final index = workspace.selectedIndex;
+          final id = await editor.pickAndAddCustomImageItem(index);
+          if (id != null) workspace.selectElementOn(index, id);
+        },
       ),
       _RailButton(
         asset: 'upload',
         icon: Icons.upload_rounded,
         label: 'Shot',
-        tooltip: 'Upload a ${platform.screenshotLabel} screenshot into the selected frame',
-        onTap: () => vm.uploadScreenshotToSelectedFrame(),
+        tooltip: 'Upload a ${activeStore.screenshotLabel} screenshot into the selected frame',
+        onTap: () async {
+          final index = workspace.selectedIndex;
+          final device = workspace.resolveSelectedDevice(editor.screenAt(index));
+          if (device == null) return;
+          await editor.pickDeviceScreenshot(index, device.id, workspace.activeStore);
+        },
       ),
       const _RailGap(),
       const _RailSectionLabel('Screen'),
@@ -64,15 +82,15 @@ class ActionRail extends StatelessWidget {
         label: 'Layout',
         tooltip: 'Layout presets',
         active: nothingSelected && section == ScreenInspectorSection.layout,
-        onTap: () => vm.showScreenSection(ScreenInspectorSection.layout),
+        onTap: () => workspace.showScreenSection(ScreenInspectorSection.layout),
       ),
       _RailButton(
         asset: 'backdrop',
         icon: Icons.palette_rounded,
         label: 'Backdrop',
-        tooltip: 'Background colour, gradient or image',
-        active: nothingSelected && section == ScreenInspectorSection.background,
-        onTap: () => vm.showScreenSection(ScreenInspectorSection.background),
+        tooltip: 'Backdrop colour, gradient or image',
+        active: nothingSelected && section == ScreenInspectorSection.backdrop,
+        onTap: () => workspace.showScreenSection(ScreenInspectorSection.backdrop),
       ),
       const _RailGap(),
       const _RailSectionLabel('View'),
@@ -82,9 +100,9 @@ class ActionRail extends StatelessWidget {
         label: showBoth ? 'Both' : 'One',
         tooltip: showBoth
             ? 'Showing both stores as rows. Click to show only the active store.'
-            : 'Showing the ${platform.shortName} only. Click to show both stores.',
+            : 'Showing the ${activeStore.shortName} only. Click to show both stores.',
         active: showBoth,
-        onTap: () => vm.setShowBothStores(!showBoth),
+        onTap: () => workspace.setShowBothStores(!showBoth),
       ),
       const _RailGap(),
       _RailButton(
@@ -92,27 +110,16 @@ class ActionRail extends StatelessWidget {
         icon: Icons.restart_alt_rounded,
         label: 'Reset',
         tooltip: 'Reset positions, sizes and tilts on this screen',
-        onTap: () => vm.resetCanvasOffsets(),
+        onTap: () => editor.resetCanvasOffsets(workspace.selectedIndex),
       ),
     ];
-
-    // Buttons stagger in top to bottom; the first one waits for the rail
-    // itself to arrive (the editor staggers the panels 35 ms apart, and the
-    // rail is second in line).
-    var staggerIndex = 4;
 
     return ClayPanel(
       width: width,
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: SingleChildScrollView(
         child: Column(
-          children: [
-            for (final item in items)
-              if (item is _RailButton)
-                ClayStagger(index: staggerIndex++, delay: motion.stagger, rise: 8, child: item)
-              else
-                item,
-          ],
+          children: items,
         ),
       ),
     );
