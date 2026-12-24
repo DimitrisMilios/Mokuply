@@ -5,14 +5,14 @@ import 'canvas_device_item.dart';
 import 'canvas_image_item.dart';
 import 'canvas_text_item.dart';
 import 'element_kind.dart';
-import 'template_data.dart';
+import 'mockup_screen.dart';
 import 'text_element.dart';
 
 /// Pure edits of one element of a screen, addressed by element id.
 ///
-/// Each method returns a new [TemplateData], or `this` unchanged when the
+/// Each method returns a new [MockupScreen], or `this` unchanged when the
 /// edit does not apply (unknown id, or a headline asked to rotate).
-extension ScreenElementEdits on TemplateData {
+extension ScreenElementEdits on MockupScreen {
   /// True when [id] is an element of this screen.
   bool hasElement(String id) {
     return switch (ElementKind.of(id)) {
@@ -51,19 +51,19 @@ extension ScreenElementEdits on TemplateData {
 
   // --- Per-collection updates ---
 
-  TemplateData updateDevice(String id, CanvasDeviceItem Function(CanvasDeviceItem) edit) =>
+  MockupScreen updateDevice(String id, CanvasDeviceItem Function(CanvasDeviceItem) edit) =>
       copyWith(devices: [for (final d in effectiveDevices) d.id == id ? edit(d) : d]);
 
-  TemplateData updateImage(String id, CanvasImageItem Function(CanvasImageItem) edit) =>
+  MockupScreen updateImage(String id, CanvasImageItem Function(CanvasImageItem) edit) =>
       copyWith(customImageItems: [for (final i in customImageItems) i.id == id ? edit(i) : i]);
 
-  TemplateData updateText(String id, CanvasTextItem Function(CanvasTextItem) edit) =>
+  MockupScreen updateText(String id, CanvasTextItem Function(CanvasTextItem) edit) =>
       copyWith(customTextItems: [for (final t in customTextItems) t.id == id ? edit(t) : t]);
 
   // --- Geometry ---
 
   /// Moves element [id] to ([x], [y]) design offset units (shared by both stores).
-  TemplateData moveElement(String id, double x, double y) {
+  MockupScreen moveElement(String id, double x, double y) {
     return switch (ElementKind.of(id)) {
       ElementKind.title => copyWith(textOffsetX: x, textOffsetY: y),
       ElementKind.subtitle => copyWith(subtitleOffsetX: x, subtitleOffsetY: y),
@@ -76,7 +76,7 @@ extension ScreenElementEdits on TemplateData {
 
   /// Resizes element [id]: phone frames and images take a scale factor, text
   /// takes a font size in export pixels. Values are clamped to their limits.
-  TemplateData resizeElement(String id, double value) {
+  MockupScreen resizeElement(String id, double value) {
     return switch (ElementKind.of(id)) {
       ElementKind.title => copyWith(titleSize: value.clamp(TextSizeLimits.titleMin, TextSizeLimits.titleMax)),
       ElementKind.subtitle => copyWith(
@@ -100,7 +100,7 @@ extension ScreenElementEdits on TemplateData {
 
   /// Rotates a phone frame, image or extra text to [degrees], normalised to
   /// (-180, 180]. The headline and subtitle cannot rotate.
-  TemplateData rotateElement(String id, double degrees) {
+  MockupScreen rotateElement(String id, double degrees) {
     final deg = normalizeDegrees(degrees);
     return switch (ElementKind.of(id)) {
       ElementKind.device => updateDevice(id, (d) => d.copyWith(rotation: deg)),
@@ -114,7 +114,7 @@ extension ScreenElementEdits on TemplateData {
 
   /// Copies element [id] next to the original under [newId]. Headlines are
   /// unique and are not duplicated; returns `this` for them.
-  TemplateData duplicateElement(String id, String newId) {
+  MockupScreen duplicateElement(String id, String newId) {
     const double nudge = 40.0;
     switch (ElementKind.of(id)) {
       case ElementKind.device:
@@ -138,7 +138,7 @@ extension ScreenElementEdits on TemplateData {
   }
 
   /// Removes a phone frame (never the last one), image or extra text.
-  TemplateData removeElement(String id) {
+  MockupScreen removeElement(String id) {
     switch (ElementKind.of(id)) {
       case ElementKind.device:
         if (effectiveDevices.length <= 1) return this;
@@ -199,7 +199,7 @@ extension ScreenElementEdits on TemplateData {
   }
 
   /// Edits any text element. Rotation only applies to extra text.
-  TemplateData editText(
+  MockupScreen editText(
     String id, {
     String? text,
     String? font,

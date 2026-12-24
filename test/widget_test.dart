@@ -11,6 +11,6 @@ void main() {
       editor.dispose();
     });
     expect(nav.isHomeScreen, isTrue);
-    expect(editor.screenshots.length, greaterThan(0));
+    expect(editor.screens.length, greaterThan(0));
   });
 }

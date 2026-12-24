@@ -170,7 +170,7 @@ class _DownloadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.select<EditorViewModel, int>((vm) => vm.screenshotsCount);
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
     final export = context.watch<ExportViewModel>();
     final exporting = export.isExporting;
     final progress = '${export.progressIndex}/${export.totalSteps}';

@@ -73,9 +73,9 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
     if (_leavingIndex != null) return;
     if (!ClayMotion.of(context).enabled) {
       final prev = workspace.selectedIndex;
-      final next = editor.removeScreenshot(index, currentSelectedIndex: prev);
+      final next = editor.removeScreen(index, currentSelectedIndex: prev);
       if (next != prev) {
-        workspace.selectScreenshot(next, maxCount: editor.screenshotsCount);
+        workspace.selectScreen(next, maxCount: editor.screensCount);
       } else if (index == prev) {
         workspace.selectElement(null);
       }
@@ -93,9 +93,9 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
       _slotGeneration[index] = ++_generation;
     });
     final prev = workspace.selectedIndex;
-    final next = editor.removeScreenshot(index, currentSelectedIndex: prev);
+    final next = editor.removeScreen(index, currentSelectedIndex: prev);
     if (next != prev) {
-      workspace.selectScreenshot(next, maxCount: editor.screenshotsCount);
+      workspace.selectScreen(next, maxCount: editor.screensCount);
     } else if (index == prev) {
       workspace.selectElement(null);
     }
@@ -103,7 +103,7 @@ class _MultiCanvasWorkspaceState extends State<MultiCanvasWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.select<EditorViewModel, int>((vm) => vm.screenshotsCount);
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
     // When both rows are shown, ignore activeStore changes so switching the
     // active store never rebuilds the strip.
     final (showBoth, singleStore) = context.select<EditorWorkspaceViewModel, (bool, StoreTarget?)>(

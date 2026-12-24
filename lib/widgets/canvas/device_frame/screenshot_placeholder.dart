@@ -11,7 +11,7 @@ class ScreenshotPlaceholder extends StatelessWidget {
   final double width;
   final double height;
   final double scale;
-  final TargetPlatformType platform;
+  final StoreTarget platform;
   final bool preview;
 
   const ScreenshotPlaceholder({
@@ -31,7 +31,7 @@ class ScreenshotPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!preview) return _buildExport();
 
-    final IconData icon = platform == TargetPlatformType.appStore
+    final IconData icon = platform == StoreTarget.appStore
         ? Icons.phone_iphone_rounded
         : Icons.phone_android_rounded;
 
@@ -114,7 +114,7 @@ class ScreenshotPlaceholder extends StatelessWidget {
               border: Border.all(color: _exportInk.withValues(alpha: 0.2), width: 3 * scale),
             ),
             child: Icon(
-              platform == TargetPlatformType.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded,
+              platform == StoreTarget.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded,
               size: 140 * scale,
               color: _exportInk,
             ),

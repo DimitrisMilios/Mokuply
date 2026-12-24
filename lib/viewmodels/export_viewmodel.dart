@@ -67,7 +67,7 @@ class ExportViewModel extends ChangeNotifier {
   /// Exports one store as a ZIP bundle (both stores share the 1320×2868 canvas).
   Future<bool> exportPlatformPack(StoreTarget target) {
     final pack = target == StoreTarget.appStore ? ExportPack.appStore : ExportPack.googlePlay;
-    return _run(pack, _editor.screenshotsCount, 'Preparing screenshots...', () async {
+    return _run(pack, _editor.screensCount, 'Preparing screenshots...', () async {
       final files = await _renderStore(target, progressOffset: 0);
       await _downloadZip(files, 'Mockuply_${target.exportFolderName}.zip', 'Packaging 100% lossless ZIP archive...');
     });
@@ -75,7 +75,7 @@ class ExportViewModel extends ChangeNotifier {
 
   /// Exports both stores in one ZIP bundle.
   Future<bool> exportBothPlatformsPack() {
-    final count = _editor.screenshotsCount;
+    final count = _editor.screensCount;
     return _run(ExportPack.both, count * 2, 'Preparing store bundles...', () async {
       final files = await _renderStore(StoreTarget.appStore, progressOffset: 0);
       files.addAll(await _renderStore(StoreTarget.googlePlay, progressOffset: count));
@@ -91,7 +91,7 @@ class ExportViewModel extends ChangeNotifier {
     StoreTarget target, {
     required int progressOffset,
   }) async {
-    final screens = _editor.screenshots;
+    final screens = _editor.screens;
     final files = <String, Uint8List>{};
     for (int i = 0; i < screens.length; i++) {
       _report(progressOffset + i + 1, 'Rendering ${target.shortName} screen #${i + 1} of ${screens.length}...');

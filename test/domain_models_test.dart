@@ -8,26 +8,52 @@ import 'package:mocuply/models/canvas_device_item.dart';
 import 'package:mocuply/models/canvas_image_item.dart';
 import 'package:mocuply/models/canvas_text_item.dart';
 import 'package:mocuply/models/project_template.dart';
-import 'package:mocuply/models/template_data.dart';
+import 'package:mocuply/models/mockup_screen.dart';
+import 'package:mocuply/services/storage_service.dart';
 import 'package:mocuply/services/template_package.dart';
+import 'package:mocuply/viewmodels/motion_preferences_viewmodel.dart';
 
 void main() {
   Uint8List sampleBytes(int length, int seed) =>
       Uint8List.fromList(List<int>.generate(length, (i) => (i * 31 + seed) & 0xFF));
 
-  group('Canonical domain aliases', () {
-    test('TargetPlatformType is an alias for StoreTarget', () {
-      expect(identical(TargetPlatformType.appStore, StoreTarget.appStore), isTrue);
-      expect(identical(TargetPlatformType.googlePlay, StoreTarget.googlePlay), isTrue);
-      expect(TargetPlatformType.values, StoreTarget.values);
+  group('Canonical domain & storage contract', () {
+    test('storage key constants preserve backward-compatible mokuply_* keys', () {
+      expect(StorageService.keyActiveDraft, 'mokuply_active_draft_v1');
+      expect(StorageService.keyActiveDraftAssets, 'mokuply_active_draft_assets_v1');
+      expect(StorageService.keyCustomTemplates, 'mokuply_custom_templates_v1');
+      expect(MotionPreferencesViewModel.storageKey, 'mokuply_instant_motion');
     });
 
-    test('TemplateData is an alias for MockupScreen', () {
-      const MockupScreen canonical = MockupScreen(name: 'Intro');
-      const TemplateData legacy = TemplateData(name: 'Intro');
-      expect(legacy, equals(canonical));
-      expect(legacy, isA<MockupScreen>());
-      expect(canonical, isA<TemplateData>());
+    test('MockupScreen and StoreTarget preserve exact JSON wire keys', () {
+      final bgBytes = sampleBytes(16, 3);
+      final screen = MockupScreen(
+        platform: StoreTarget.googlePlay,
+        name: 'Intro',
+        customBackgroundColor: const Color(0xFF112233),
+        customGradientColors: const [Color(0xFF000000), Color(0xFFFFFFFF)],
+        customBackgroundImageBytes: bgBytes,
+        backgroundBandColor: const Color(0xFF445566),
+        backgroundBandTop: 0.42,
+      );
+
+      final wire = screen.toJson();
+      expect(wire['platform'], 'googlePlay');
+      expect(wire[DesignSpace.textUnitKey], DesignSpace.textUnitPixels);
+      expect(wire['customBackgroundColor'], const Color(0xFF112233).toARGB32());
+      expect(wire['customGradientColors'], isA<List>());
+      expect(wire['backgroundBandColor'], const Color(0xFF445566).toARGB32());
+      expect(wire['backgroundBandTop'], 0.42);
+      // Image bytes remain excluded from JSON metadata.
+      expect(wire.containsKey('customBackgroundImageBytes'), isFalse);
+
+      final reloaded = MockupScreen.fromJson(wire);
+      expect(reloaded.platform, StoreTarget.googlePlay);
+      expect(reloaded.customBackgroundColor, const Color(0xFF112233));
+      expect(reloaded.customGradientColors, const [Color(0xFF000000), Color(0xFFFFFFFF)]);
+      expect(reloaded.backgroundBandColor, const Color(0xFF445566));
+      expect(reloaded.backgroundBandTop, 0.42);
+      expect(reloaded.customBackgroundImageBytes, isNull);
     });
   });
 
@@ -219,7 +245,7 @@ void main() {
         ],
       };
 
-      final screen = TemplateData.fromJson(legacyJson);
+      final screen = MockupScreen.fromJson(legacyJson);
       expect(screen.platform, StoreTarget.googlePlay);
       expect(screen.frameStyle, DeviceFrameStyle.realistic);
       expect(screen.titleSize, closeTo(50.0 * DesignSpace.legacyTextScale, 1e-6));

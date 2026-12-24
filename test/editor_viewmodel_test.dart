@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocuply/core/constants/store_specs.dart';
 import 'package:mocuply/core/layout/canvas_geometry.dart';
 import 'package:mocuply/models/canvas_device_item.dart';
-import 'package:mocuply/models/template_data.dart';
+import 'package:mocuply/models/mockup_screen.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
 import 'package:mocuply/viewmodels/editor/editor_workspace_viewmodel.dart';
 import 'package:mocuply/widgets/canvas/device_frame/device_frame_widget.dart';
@@ -112,15 +112,15 @@ void main() {
     test('moving a device on one store moves it on the other store too', () {
       final devId = ws.resolveSelectedDevice(vm.screenAt(0))!.id;
 
-      ws.setActiveStore(TargetPlatformType.appStore);
+      ws.setActiveStore(StoreTarget.appStore);
       vm.moveElement(0, devId, 150.0, 250.0);
 
-      ws.setActiveStore(TargetPlatformType.googlePlay);
+      ws.setActiveStore(StoreTarget.googlePlay);
       expect(vm.screenAt(0).effectiveDevices.first.offsetX, equals(150.0));
       expect(vm.screenAt(0).effectiveDevices.first.offsetY, equals(250.0));
 
       vm.moveElement(0, devId, -80.0, 90.0);
-      ws.setActiveStore(TargetPlatformType.appStore);
+      ws.setActiveStore(StoreTarget.appStore);
       expect(vm.screenAt(0).effectiveDevices.first.offsetX, equals(-80.0));
       expect(vm.screenAt(0).effectiveDevices.first.offsetY, equals(90.0));
     });
@@ -145,25 +145,25 @@ void main() {
     });
 
     test('setActiveStore only switches workspace store without mutating any MockupScreen', () {
-      final before = List<TemplateData>.of(vm.screenshots);
+      final before = List<MockupScreen>.of(vm.screens);
       final devId = ws.resolveSelectedDevice(vm.screenAt(0))!.id;
       expect(vm.deviceById(0, devId)?.frameStyle, equals(DeviceFrameStyle.realistic));
 
-      ws.setActiveStore(TargetPlatformType.googlePlay);
-      expect(ws.activeStore, equals(TargetPlatformType.googlePlay));
+      ws.setActiveStore(StoreTarget.googlePlay);
+      expect(ws.activeStore, equals(StoreTarget.googlePlay));
       for (int i = 0; i < before.length; i++) {
         expect(identical(vm.screenAt(i), before[i]), isTrue);
       }
       expect(vm.deviceById(0, devId)?.frameStyle, equals(DeviceFrameStyle.realistic));
 
-      ws.setActiveStore(TargetPlatformType.appStore);
+      ws.setActiveStore(StoreTarget.appStore);
       expect(vm.deviceById(0, devId)?.frameStyle, equals(DeviceFrameStyle.realistic));
     });
 
     test('realistic frame resolves to the store device name', () {
-      expect(DeviceFrameStyle.realistic.labelFor(TargetPlatformType.appStore), 'iPhone 16 Pro Max');
-      expect(DeviceFrameStyle.realistic.labelFor(TargetPlatformType.googlePlay), 'Galaxy S26 Ultra');
-      expect(DeviceFrameStyle.minimalOutline.labelFor(TargetPlatformType.googlePlay), 'Minimal Dark Frame');
+      expect(DeviceFrameStyle.realistic.labelFor(StoreTarget.appStore), 'iPhone 16 Pro Max');
+      expect(DeviceFrameStyle.realistic.labelFor(StoreTarget.googlePlay), 'Galaxy S26 Ultra');
+      expect(DeviceFrameStyle.minimalOutline.labelFor(StoreTarget.googlePlay), 'Minimal Dark Frame');
     });
 
     test('legacy per-device frame names and labels map onto the new styles', () {
@@ -211,10 +211,10 @@ void main() {
 
     test('showScreenSection clears the selection and remembers the section', () {
       ws.selectElementOn(0, vm.addCustomTextElement(0));
-      ws.showScreenSection(ScreenInspectorSection.background);
+      ws.showScreenSection(ScreenInspectorSection.backdrop);
       expect(ws.selectedElementId, isNull);
       expect(ws.selectedTextId, isNull);
-      expect(ws.screenSection, ScreenInspectorSection.background);
+      expect(ws.screenSection, ScreenInspectorSection.backdrop);
     });
 
     test('headline and subtitle are selectable by id', () {
@@ -246,34 +246,34 @@ void main() {
       final ios = Uint8List.fromList([1, 1, 1]);
       final android = Uint8List.fromList([2, 2, 2]);
 
-      vm.setDeviceScreenshot(0, devId, TargetPlatformType.appStore, ios);
+      vm.setDeviceScreenshot(0, devId, StoreTarget.appStore, ios);
       var dev = vm.deviceById(0, devId)!;
-      expect(dev.screenshotFor(TargetPlatformType.appStore), same(ios));
-      expect(dev.screenshotFor(TargetPlatformType.googlePlay), same(ios), reason: 'falls back to iPhone image');
-      expect(dev.hasOwnScreenshotFor(TargetPlatformType.googlePlay), isFalse);
+      expect(dev.screenshotFor(StoreTarget.appStore), same(ios));
+      expect(dev.screenshotFor(StoreTarget.googlePlay), same(ios), reason: 'falls back to iPhone image');
+      expect(dev.hasOwnScreenshotFor(StoreTarget.googlePlay), isFalse);
 
-      vm.setDeviceScreenshot(0, devId, TargetPlatformType.googlePlay, android);
+      vm.setDeviceScreenshot(0, devId, StoreTarget.googlePlay, android);
       dev = vm.deviceById(0, devId)!;
-      expect(dev.screenshotFor(TargetPlatformType.appStore), same(ios));
-      expect(dev.screenshotFor(TargetPlatformType.googlePlay), same(android));
+      expect(dev.screenshotFor(StoreTarget.appStore), same(ios));
+      expect(dev.screenshotFor(StoreTarget.googlePlay), same(android));
 
-      vm.setDeviceScreenshot(0, devId, TargetPlatformType.appStore, null);
+      vm.setDeviceScreenshot(0, devId, StoreTarget.appStore, null);
       dev = vm.deviceById(0, devId)!;
-      expect(dev.screenshotFor(TargetPlatformType.appStore), same(android), reason: 'falls back to Android image');
+      expect(dev.screenshotFor(StoreTarget.appStore), same(android), reason: 'falls back to Android image');
     });
   });
 
   group('CanvasGeometry', () {
     test('Apple export renders the design 1:1', () {
-      final g = CanvasGeometry(TargetPlatformType.appStore.targetSize);
+      final g = CanvasGeometry(StoreTarget.appStore.targetSize);
       expect(g.scale, closeTo(1.0, 1e-9));
       expect(g.textScale, closeTo(DesignSpace.textScale, 1e-9));
       expect(g.elementCenter(anchorFraction: 0.5, offsetX: 0, offsetY: 0), const Offset(660, 1434));
     });
 
     test('Google Play shares the Apple canvas, so it also renders 1:1', () {
-      final g = CanvasGeometry(TargetPlatformType.googlePlay.targetSize);
-      expect(TargetPlatformType.googlePlay.targetSize, TargetPlatformType.appStore.targetSize);
+      final g = CanvasGeometry(StoreTarget.googlePlay.targetSize);
+      expect(StoreTarget.googlePlay.targetSize, StoreTarget.appStore.targetSize);
       expect(g.scale, closeTo(1.0, 1e-9));
       expect(g.elementCenter(anchorFraction: 0.5, offsetX: 0, offsetY: 0), const Offset(660, 1434));
     });
@@ -287,19 +287,19 @@ void main() {
     });
 
     test('font sizes are export pixels', () {
-      final g = CanvasGeometry(TargetPlatformType.appStore.targetSize);
+      final g = CanvasGeometry(StoreTarget.appStore.targetSize);
       expect(g.textScale, closeTo(1.0, 1e-9));
     });
 
     test('preview cards of equal height show both stores at the same scale', () {
       const height = 620.0;
-      final apple = CanvasGeometry(Size(height * TargetPlatformType.appStore.aspectRatio, height));
-      final google = CanvasGeometry(Size(height * TargetPlatformType.googlePlay.aspectRatio, height));
+      final apple = CanvasGeometry(Size(height * StoreTarget.appStore.aspectRatio, height));
+      final google = CanvasGeometry(Size(height * StoreTarget.googlePlay.aspectRatio, height));
       expect(apple.scale, closeTo(google.scale, 1e-9));
     });
 
     test('an element keeps the same relative position on canvases of different size', () {
-      final apple = CanvasGeometry(TargetPlatformType.appStore.targetSize);
+      final apple = CanvasGeometry(StoreTarget.appStore.targetSize);
       final google = CanvasGeometry(const Size(1440, 2560));
 
       final a = apple.elementCenter(anchorFraction: 0.62, offsetX: 120, offsetY: -60);
@@ -325,7 +325,7 @@ void main() {
 
   group('Device frame footprint', () {
     test('outer frame size depends only on scale, never on the store', () {
-      final apple = CanvasGeometry(TargetPlatformType.appStore.targetSize);
+      final apple = CanvasGeometry(StoreTarget.appStore.targetSize);
       final google = CanvasGeometry(const Size(1440, 2560));
       expect(DeviceFrameWidget.outerWidthFor(apple.scale), closeTo(1320 * 0.72 + 20, 1e-9));
       expect(
@@ -360,8 +360,8 @@ void main() {
         ],
       };
 
-      final data = TemplateData.fromJson(legacy);
-      expect(data.platform, TargetPlatformType.googlePlay);
+      final data = MockupScreen.fromJson(legacy);
+      expect(data.platform, StoreTarget.googlePlay);
       expect(data.frameStyle, DeviceFrameStyle.realistic);
       expect(data.textOffsetX, -140.0);
       expect(data.devices.single.frameStyle, DeviceFrameStyle.realistic);
@@ -370,7 +370,7 @@ void main() {
     });
 
     test('legacy drafts without a font unit are converted to export pixels', () {
-      final legacy = TemplateData.fromJson({
+      final legacy = MockupScreen.fromJson({
         'titleSize': 70.0,
         'subtitleSize': 32.0,
         'customTextItems': [
@@ -383,8 +383,8 @@ void main() {
     });
 
     test('current drafts keep font sizes as written', () {
-      const data = TemplateData(titleSize: 120.0, subtitleSize: 48.0);
-      final reloaded = TemplateData.fromJson(data.toJson());
+      const data = MockupScreen(titleSize: 120.0, subtitleSize: 48.0);
+      final reloaded = MockupScreen.fromJson(data.toJson());
       expect(reloaded.titleSize, 120.0);
       expect(reloaded.subtitleSize, 48.0);
     });
@@ -421,11 +421,11 @@ void _canvasUxTests() {
 
     test('only the active store row is shown by default and can expand to both', () {
       expect(ws.showBothStores, isFalse);
-      expect(ws.visibleStores, [TargetPlatformType.appStore]);
-      ws.setActiveStore(TargetPlatformType.googlePlay);
-      expect(ws.visibleStores, [TargetPlatformType.googlePlay]);
+      expect(ws.visibleStores, [StoreTarget.appStore]);
+      ws.setActiveStore(StoreTarget.googlePlay);
+      expect(ws.visibleStores, [StoreTarget.googlePlay]);
       ws.setShowBothStores(true);
-      expect(ws.visibleStores, [TargetPlatformType.appStore, TargetPlatformType.googlePlay]);
+      expect(ws.visibleStores, [StoreTarget.appStore, StoreTarget.googlePlay]);
     });
 
     test('screens can be named, and unnamed screens fall back to their number', () {
@@ -433,31 +433,31 @@ void _canvasUxTests() {
       vm.setScreenName(0, '  Onboarding  ');
       expect(vm.screenNameAt(0), 'Onboarding');
       expect(vm.screenAt(0).name, 'Onboarding');
-      final reloaded = TemplateData.fromJson(vm.screenAt(0).toJson());
+      final reloaded = MockupScreen.fromJson(vm.screenAt(0).toJson());
       expect(reloaded.name, 'Onboarding');
     });
 
-    test('moveScreenshot reorders screens cleanly', () {
-      final n = vm.screenshotsCount;
+    test('moveScreen reorders screens cleanly', () {
+      final n = vm.screensCount;
       vm.setScreenName(0, 'A');
       vm.setScreenName(1, 'B');
       vm.setScreenName(n - 1, 'C');
 
-      vm.moveScreenshot(n - 1, 0);
-      expect(vm.screenshots.take(3).map((s) => s.name).toList(), ['C', 'A', 'B']);
+      vm.moveScreen(n - 1, 0);
+      expect(vm.screens.take(3).map((s) => s.name).toList(), ['C', 'A', 'B']);
 
-      vm.moveScreenshot(0, n + 5); // out of range: ignored
-      expect(vm.screenshots.first.name, 'C');
+      vm.moveScreen(0, n + 5); // out of range: ignored
+      expect(vm.screens.first.name, 'C');
     });
 
-    test('addScreenshot inherits the look of the source screen but not its content', () {
-      vm.setCustomBackgroundColor(0, const Color(0xFF123456));
+    test('addScreen inherits the look of the source screen but not its content', () {
+      vm.setCustomBackdropColor(0, const Color(0xFF123456));
       vm.setTitleFont(0, 'Sora');
       vm.setTitleText(0, 'Hello');
       final devId = ws.resolveSelectedDevice(vm.screenAt(0))!.id;
-      vm.setDeviceScreenshot(0, devId, TargetPlatformType.appStore, Uint8List.fromList([1, 2, 3]));
+      vm.setDeviceScreenshot(0, devId, StoreTarget.appStore, Uint8List.fromList([1, 2, 3]));
 
-      final addedIdx = vm.addScreenshot(sourceIndex: 0);
+      final addedIdx = vm.addScreen(sourceIndex: 0);
       final added = vm.screenAt(addedIdx);
       expect(added.customBackgroundColor, const Color(0xFF123456));
       expect(added.titleFont, 'Sora');
@@ -471,7 +471,7 @@ void _canvasUxTests() {
       vm.setTitleText(1, 'Second');
       final secondDev = ws.resolveSelectedDevice(vm.screenAt(1))!.id;
       final shot = Uint8List.fromList([9, 9]);
-      vm.setDeviceScreenshot(1, secondDev, TargetPlatformType.googlePlay, shot);
+      vm.setDeviceScreenshot(1, secondDev, StoreTarget.googlePlay, shot);
 
       final firstDev = ws.resolveSelectedDevice(vm.screenAt(0))!.id;
       vm.setTitleFont(0, 'Fraunces');
@@ -482,7 +482,7 @@ void _canvasUxTests() {
 
       vm.applyStyleToAllScreens(0);
 
-      final second = vm.screenshots[1];
+      final second = vm.screens[1];
       expect(second.titleText, 'Second');
       expect(second.titleFont, 'Fraunces');
       expect(second.titleSize, 150);
@@ -490,7 +490,7 @@ void _canvasUxTests() {
       expect(second.selectedGradientIndex, 3);
       expect(second.effectiveDevices.first.frameStyle, DeviceFrameStyle.minimalOutline);
       expect(second.effectiveDevices.first.rotation, -15.0);
-      expect(second.effectiveDevices.first.screenshotFor(TargetPlatformType.googlePlay), same(shot));
+      expect(second.effectiveDevices.first.screenshotFor(StoreTarget.googlePlay), same(shot));
     });
   });
 

@@ -17,7 +17,7 @@ class DeviceFrameWidget extends StatelessWidget {
   final DeviceFrameStyle frameStyle;
   final Uint8List? screenshotBytes;
   final bool hasShadow;
-  final TargetPlatformType platform;
+  final StoreTarget platform;
   final double scale;
 
   /// Pixel width to decode the screenshot at. Previews pass a size close to
@@ -87,7 +87,7 @@ class DeviceFrameWidget extends StatelessWidget {
     switch (frameStyle) {
       case DeviceFrameStyle.realistic:
         body = RealisticPhoneFrame(
-          skin: platform == TargetPlatformType.appStore ? PhoneSkin.iphone16ProMax : PhoneSkin.galaxyS26Ultra,
+          skin: platform == StoreTarget.appStore ? PhoneSkin.iphone16ProMax : PhoneSkin.galaxyS26Ultra,
           deviceWidth: deviceWidth,
           deviceHeight: deviceHeight,
           scale: scale,

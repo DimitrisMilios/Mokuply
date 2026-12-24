@@ -6,7 +6,7 @@ import '../../../models/mockup_screen.dart';
 import '../../../viewmodels/editor/editor_viewmodel.dart';
 import '../../../viewmodels/editor/editor_workspace_viewmodel.dart';
 import '../../../widgets/clay/clay.dart';
-import 'background_panel.dart';
+import 'backdrop_panel.dart';
 
 /// Shown when nothing on the canvas is selected: layout presets, background,
 /// and screen-level actions. (Layers are listed above, in the inspector.)
@@ -18,7 +18,7 @@ class ScreenInspector extends StatelessWidget {
     final (index, section) = context.select<EditorWorkspaceViewModel, (int, ScreenInspectorSection)>(
       (ws) => (ws.selectedIndex, ws.screenSection),
     );
-    final count = context.select<EditorViewModel, int>((vm) => vm.screenshotsCount);
+    final count = context.select<EditorViewModel, int>((vm) => vm.screensCount);
     final editor = context.read<EditorViewModel>();
     final workspace = context.read<EditorWorkspaceViewModel>();
 
@@ -39,8 +39,8 @@ class ScreenInspector extends StatelessWidget {
                     size: ClayButtonSize.compact,
                     expand: true,
                     onPressed: () {
-                      final newIdx = editor.duplicateScreenshot(index);
-                      workspace.selectScreenshot(newIdx, maxCount: editor.screenshotsCount);
+                      final newIdx = editor.duplicateScreen(index);
+                      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
                     },
                   ),
                 ),
@@ -54,9 +54,9 @@ class ScreenInspector extends StatelessWidget {
                     textColor: AppColors.coralDeep,
                     onPressed: count > 1
                         ? () {
-                            final next = editor.removeScreenshot(index, currentSelectedIndex: index);
+                            final next = editor.removeScreen(index, currentSelectedIndex: index);
                             if (next != index) {
-                              workspace.selectScreenshot(next, maxCount: editor.screenshotsCount);
+                              workspace.selectScreen(next, maxCount: editor.screensCount);
                             } else {
                               workspace.selectElement(null);
                             }
@@ -78,7 +78,7 @@ class ScreenInspector extends StatelessWidget {
                   icon: Icons.dashboard_customize_rounded,
                 ),
                 ClaySegment(
-                  value: ScreenInspectorSection.background,
+                  value: ScreenInspectorSection.backdrop,
                   label: 'Backdrop',
                   icon: Icons.palette_rounded,
                 ),
@@ -91,7 +91,7 @@ class ScreenInspector extends StatelessWidget {
             switch (section) {
               ScreenInspectorSection.layout =>
                 _LayoutSection(layout: layout, onChanged: (mode) => editor.setLayoutMode(index, mode)),
-              ScreenInspectorSection.background => const BackgroundSection(),
+              ScreenInspectorSection.backdrop => const BackdropSection(),
             },
           ],
         );

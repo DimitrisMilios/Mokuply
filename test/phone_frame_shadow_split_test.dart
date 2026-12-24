@@ -30,7 +30,7 @@ void main() {
     testWidgets('live preview (isExporting: false) uses a single lightweight shadow and omits button & island shadows',
         (tester) async {
       final baseScreen = BuiltInTemplates.starter.initialScreenshots.first.copyWith(
-        platform: TargetPlatformType.appStore,
+        platform: StoreTarget.appStore,
       );
       final screen = baseScreen.copyWith(
         devices: [baseScreen.effectiveDevices.first.copyWith(frameStyle: DeviceFrameStyle.realistic, hasShadow: true)],
@@ -77,7 +77,7 @@ void main() {
     testWidgets('export (isExporting: true) preserves dual body shadows, side-button shadows, and Dynamic Island shadow',
         (tester) async {
       final baseScreen = BuiltInTemplates.starter.initialScreenshots.first.copyWith(
-        platform: TargetPlatformType.appStore,
+        platform: StoreTarget.appStore,
       );
       final screen = baseScreen.copyWith(
         devices: [baseScreen.effectiveDevices.first.copyWith(frameStyle: DeviceFrameStyle.realistic, hasShadow: true)],
@@ -126,7 +126,7 @@ void main() {
 
     testWidgets('galaxy preview (isExporting: false) vs export (isExporting: true) shadow split', (tester) async {
       final baseScreen = BuiltInTemplates.starter.initialScreenshots.first.copyWith(
-        platform: TargetPlatformType.googlePlay,
+        platform: StoreTarget.googlePlay,
       );
       final screen = baseScreen.copyWith(
         devices: [baseScreen.effectiveDevices.first.copyWith(frameStyle: DeviceFrameStyle.realistic, hasShadow: true)],
@@ -172,7 +172,7 @@ void main() {
               body: DeviceFrameWidget(
                 frameStyle: DeviceFrameStyle.realistic,
                 hasShadow: false,
-                platform: TargetPlatformType.appStore,
+                platform: StoreTarget.appStore,
                 scale: 0.25,
                 isExporting: exporting,
               ),

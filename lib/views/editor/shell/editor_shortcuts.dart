@@ -95,8 +95,8 @@ void _duplicate(EditorViewModel editor, EditorWorkspaceViewModel workspace) {
       final newId = editor.duplicateElement(index, id);
       if (newId != null) workspace.selectElementOn(index, newId);
     case DuplicateTarget.screen:
-      final newIdx = editor.duplicateScreenshot(index);
-      workspace.selectScreenshot(newIdx, maxCount: editor.screenshotsCount);
+      final newIdx = editor.duplicateScreen(index);
+      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
   }
 }
 

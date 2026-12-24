@@ -6,7 +6,7 @@ import 'package:mocuply/core/constants/store_specs.dart';
 import 'package:mocuply/models/canvas_device_item.dart';
 import 'package:mocuply/models/canvas_image_item.dart';
 import 'package:mocuply/models/project_template.dart';
-import 'package:mocuply/models/template_data.dart';
+import 'package:mocuply/models/mockup_screen.dart';
 import 'package:mocuply/services/storage_service.dart';
 import 'package:mocuply/services/template_package.dart';
 import 'package:mocuply/viewmodels/editor/editor_viewmodel.dart';
@@ -22,9 +22,9 @@ void main() {
         category: 'Παραγωγικότητα',
         description: 'Ελληνικό κείμενο',
         previewGradient: const [Colors.white, Colors.black],
-        platform: TargetPlatformType.appStore,
+        platform: StoreTarget.appStore,
         initialScreenshots: [
-          TemplateData(
+          MockupScreen(
             titleText: 'Οργάνωσε την ημέρα σου',
             subtitleText: 'Όλα σε ένα μέρος',
             customBackgroundImageBytes: jpg,

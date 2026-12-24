@@ -339,7 +339,7 @@ void main() {
     };
     addTearDown(() => debugOnRebuildDirtyWidget = prev);
 
-    workspace.selectScreenshot(1, maxCount: editor.screenshotsCount);
+    workspace.selectScreen(1, maxCount: editor.screensCount);
     await tester.pump();
     workspace.selectElement('title');
     await tester.pump();

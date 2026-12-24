@@ -11,9 +11,9 @@ import '../../../widgets/shared/color_swatch_button.dart';
 import '../../../widgets/shared/thumbnail_image.dart';
 import 'gradient_slab.dart';
 
-/// Background image, preset gradients and solid colour for the active screen.
-class BackgroundSection extends StatelessWidget {
-  const BackgroundSection({super.key});
+/// Backdrop image, preset gradients and solid colour for the active Screen.
+class BackdropSection extends StatelessWidget {
+  const BackdropSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +31,8 @@ class BackgroundSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- Background image ---
-            const ClayLabel('Background image'),
+            // --- Backdrop image ---
+            const ClayLabel('Backdrop image'),
             const SizedBox(height: 4),
             const Text(
               'One image per screen, shared by both stores.',
@@ -59,7 +59,7 @@ class BackgroundSection extends StatelessWidget {
                         icon: Icons.image_rounded,
                         size: ClayButtonSize.compact,
                         expand: true,
-                        onPressed: () => editor.pickCustomBackgroundImage(screenIndex),
+                        onPressed: () => editor.pickCustomBackdropImage(screenIndex),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -67,7 +67,7 @@ class BackgroundSection extends StatelessWidget {
                       label: 'Remove',
                       danger: true,
                       size: ClayButtonSize.compact,
-                      onPressed: () => editor.setCustomBackgroundImage(screenIndex, null),
+                      onPressed: () => editor.setCustomBackdropImage(screenIndex, null),
                     ),
                   ],
                 ),
@@ -77,7 +77,7 @@ class BackgroundSection extends StatelessWidget {
                 label: 'Upload image',
                 icon: Icons.add_photo_alternate_rounded,
                 expand: true,
-                onPressed: () => editor.pickCustomBackgroundImage(screenIndex),
+                onPressed: () => editor.pickCustomBackdropImage(screenIndex),
               ),
 
             const SizedBox(height: AppDimensions.spacingXl),

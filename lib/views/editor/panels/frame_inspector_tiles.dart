@@ -8,7 +8,7 @@ import '../../../widgets/clay/clay.dart';
 /// mint puck.
 class FrameStyleTile extends StatelessWidget {
   final DeviceFrameStyle style;
-  final TargetPlatformType platform;
+  final StoreTarget platform;
   final bool selected;
   final VoidCallback onTap;
 
@@ -23,7 +23,7 @@ class FrameStyleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = style == DeviceFrameStyle.realistic
-        ? (platform == TargetPlatformType.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded)
+        ? (platform == StoreTarget.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded)
         : (style == DeviceFrameStyle.minimalOutline ? Icons.crop_portrait_rounded : Icons.crop_free_rounded);
 
     return Padding(
@@ -72,7 +72,7 @@ class FrameStyleTile extends StatelessWidget {
 /// One store's screenshot slot. Raised when it holds an image, flat
 /// otherwise. A gold dot marks the store currently previewed on the canvas.
 class ScreenshotSlotTile extends StatelessWidget {
-  final TargetPlatformType platform;
+  final StoreTarget platform;
   final CanvasDeviceItem device;
   final bool isPreviewing;
   final VoidCallback onUpload;
@@ -104,7 +104,7 @@ class ScreenshotSlotTile extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            platform == TargetPlatformType.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded,
+            platform == StoreTarget.appStore ? Icons.phone_iphone_rounded : Icons.phone_android_rounded,
             size: 20,
             color: hasOwn ? AppColors.primaryDeep : AppColors.textMuted,
           ),

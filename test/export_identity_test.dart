@@ -24,7 +24,7 @@ void main() {
   final template = BuiltInTemplates.starter;
   final screens = template.initialScreenshots.take(1).toList();
 
-  for (final target in TargetPlatformType.values) {
+  for (final target in StoreTarget.values) {
     for (var i = 0; i < screens.length; i++) {
       testWidgets('export render dump ${target.name} $i', (tester) async {
         GoogleFonts.config.allowRuntimeFetching = false;

@@ -57,23 +57,23 @@ void main() {
       int structureCalls = 0;
       vm.addListener(() => structureCalls++);
 
-      final addedIdx = vm.addScreenshot(sourceIndex: 0);
-      expect(addedIdx, vm.screenshotsCount - 1);
+      final addedIdx = vm.addScreen(sourceIndex: 0);
+      expect(addedIdx, vm.screensCount - 1);
       expect(structureCalls, 1);
 
-      final beforeRemove = vm.screenshotsCount;
-      vm.removeScreenshot(addedIdx);
-      expect(vm.screenshotsCount, beforeRemove - 1);
+      final beforeRemove = vm.screensCount;
+      vm.removeScreen(addedIdx);
+      expect(vm.screensCount, beforeRemove - 1);
       expect(structureCalls, 2);
 
-      vm.duplicateScreenshot(0);
+      vm.duplicateScreen(0);
       expect(structureCalls, 3);
 
-      vm.moveScreenshot(1, 0);
+      vm.moveScreen(1, 0);
       expect(structureCalls, 4);
     });
 
-    test('pickDeviceScreenshot, pickAndAddCustomImageItem, and pickCustomBackgroundImage use injected FilePickerService',
+    test('pickDeviceScreenshot, pickAndAddCustomImageItem, and pickCustomBackdropImage use injected FilePickerService',
         () async {
       final picker = _FakeFilePickerService();
       final vm = EditorViewModel(filePicker: picker);
@@ -95,7 +95,7 @@ void main() {
       expect(vm.imageById(0, imgId!)?.imageBytes, equals(img));
 
       picker.nextImageBytes = bg;
-      await vm.pickCustomBackgroundImage(0);
+      await vm.pickCustomBackdropImage(0);
       expect(vm.screenAt(0).customBackgroundImageBytes, equals(bg));
 
       expect(picker.imagePickCalls, 3);
@@ -124,12 +124,12 @@ void main() {
         ws.dispose();
       });
 
-      final initialScreens = List<MockupScreen>.of(editor.screenshots);
+      final initialScreens = List<MockupScreen>.of(editor.screens);
       int screen0Calls = 0;
       int screen1Calls = 0;
       int structureCalls = 0;
       editor.screenListenable(0).addListener(() => screen0Calls++);
-      if (editor.screenshotsCount > 1) {
+      if (editor.screensCount > 1) {
         editor.screenListenable(1).addListener(() => screen1Calls++);
       }
       editor.addListener(() => structureCalls++);

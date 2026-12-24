@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/store_specs.dart';
 import '../../models/canvas_device_item.dart';
 import '../../models/project_template.dart';
-import '../../models/template_data.dart';
+import '../../models/mockup_screen.dart';
 import 'left_headline.dart';
 
 /// One pastel colour per screen, big left-aligned headlines and frameless
@@ -24,7 +24,7 @@ ProjectTemplate pastelMarketplaceTemplate() {
     description: 'Soft pastel screens with big left-aligned headlines and a tilted hero phone that flows into screen two.',
     previewGradient: const [mint, lavender, pink],
     previewImage: 'assets/template_previews/pastel_marketplace.webp',
-    platform: TargetPlatformType.appStore,
+    platform: StoreTarget.appStore,
     initialScreenshots: [
       // 1. Four-line headline over a big tilted phone bleeding off the right edge.
       _PastelScreen.build(
@@ -101,14 +101,14 @@ class _PastelScreen {
   static const double tiltedOffsetY = 431;
   static const double tiltRotation = -24;
 
-  static TemplateData build({
+  static MockupScreen build({
     required Color background,
     String title = '',
     double widestLine = 0,
     double titleTop = defaultTitleTop,
     List<CanvasDeviceItem> devices = const [],
   }) {
-    return TemplateData(
+    return MockupScreen(
       titleText: title,
       subtitleText: '',
       titleFont: titleFont,

@@ -62,24 +62,24 @@ void runScreenTabAction(
 ) {
   switch (action) {
     case ScreenTabAction.duplicate:
-      final newIdx = editor.duplicateScreenshot(index);
-      workspace.selectScreenshot(newIdx, maxCount: editor.screenshotsCount);
+      final newIdx = editor.duplicateScreen(index);
+      workspace.selectScreen(newIdx, maxCount: editor.screensCount);
     case ScreenTabAction.applyStyle:
       editor.applyStyleToAllScreens(index);
       ClayToast.show(context, 'Applied the style of ${editor.screenNameAt(index)} to all screens');
     case ScreenTabAction.moveLeft:
-      editor.moveScreenshot(index, index - 1);
+      editor.moveScreen(index, index - 1);
       if (workspace.selectedIndex == index) {
-        workspace.selectScreenshot(index - 1, maxCount: editor.screenshotsCount);
+        workspace.selectScreen(index - 1, maxCount: editor.screensCount);
       } else if (workspace.selectedIndex == index - 1) {
-        workspace.selectScreenshot(index, maxCount: editor.screenshotsCount);
+        workspace.selectScreen(index, maxCount: editor.screensCount);
       }
     case ScreenTabAction.moveRight:
-      editor.moveScreenshot(index, index + 1);
+      editor.moveScreen(index, index + 1);
       if (workspace.selectedIndex == index) {
-        workspace.selectScreenshot(index + 1, maxCount: editor.screenshotsCount);
+        workspace.selectScreen(index + 1, maxCount: editor.screensCount);
       } else if (workspace.selectedIndex == index + 1) {
-        workspace.selectScreenshot(index, maxCount: editor.screenshotsCount);
+        workspace.selectScreen(index, maxCount: editor.screensCount);
       }
     case ScreenTabAction.rename || ScreenTabAction.delete:
       break;
