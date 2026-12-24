@@ -114,8 +114,8 @@ class CanvasDeviceItem {
           runtimeType == other.runtimeType &&
           id == other.id &&
           frameStyle == other.frameStyle &&
-          iosScreenshotBytes == other.iosScreenshotBytes &&
-          androidScreenshotBytes == other.androidScreenshotBytes &&
+          listEquals(iosScreenshotBytes, other.iosScreenshotBytes) &&
+          listEquals(androidScreenshotBytes, other.androidScreenshotBytes) &&
           scale == other.scale &&
           offsetX == other.offsetX &&
           offsetY == other.offsetY &&
@@ -126,8 +126,8 @@ class CanvasDeviceItem {
   int get hashCode => Object.hash(
         id,
         frameStyle,
-        iosScreenshotBytes,
-        androidScreenshotBytes,
+        hashBytes(iosScreenshotBytes),
+        hashBytes(androidScreenshotBytes),
         scale,
         offsetX,
         offsetY,

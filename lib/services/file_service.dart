@@ -1,6 +1,23 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
+/// Injectable interface for selecting image and Template files from the user's device.
+abstract interface class FilePickerService {
+  Future<Uint8List?> pickImageBytes();
+  Future<Uint8List?> pickTemplateFileBytes();
+}
+
+/// Default [FilePickerService] backed by [FilePicker].
+class PlatformFilePickerService implements FilePickerService {
+  const PlatformFilePickerService();
+
+  @override
+  Future<Uint8List?> pickImageBytes() => FileService.pickImageBytes();
+
+  @override
+  Future<Uint8List?> pickTemplateFileBytes() => FileService.pickTemplateFileBytes();
+}
+
 /// Abstraction over file picking for testability.
 class FileService {
   /// Opens the platform file picker for images and returns raw bytes.
