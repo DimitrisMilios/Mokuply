@@ -84,7 +84,7 @@ class CanvasImageItem {
       other is CanvasImageItem &&
           runtimeType == other.runtimeType &&
           id == other.id &&
-          imageBytes == other.imageBytes &&
+          listEquals(imageBytes, other.imageBytes) &&
           scale == other.scale &&
           offsetX == other.offsetX &&
           offsetY == other.offsetY &&
@@ -93,5 +93,5 @@ class CanvasImageItem {
           hasShadow == other.hasShadow;
 
   @override
-  int get hashCode => Object.hash(id, imageBytes, scale, offsetX, offsetY, rotation, opacity, hasShadow);
+  int get hashCode => Object.hash(id, hashBytes(imageBytes), scale, offsetX, offsetY, rotation, opacity, hasShadow);
 }

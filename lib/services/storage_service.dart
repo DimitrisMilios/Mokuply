@@ -3,8 +3,35 @@ import 'package:flutter/foundation.dart';
 import '../models/project_template.dart';
 import '../models/template_data.dart';
 import 'template_package.dart';
+import 'storage_repository.dart';
 import 'storage_service_stub.dart'
-    if (dart.library.html) 'storage_service_web.dart';
+    if (dart.library.js_interop) 'storage_service_web.dart';
+
+export 'storage_repository.dart';
+
+/// Default [StorageRepository] backed by [PlatformStorage] (localStorage +
+/// IndexedDB on web, in-memory maps on non-web platforms).
+class PlatformStorageRepository implements StorageRepository {
+  const PlatformStorageRepository();
+
+  @override
+  Future<String?> getString(String key) => PlatformStorage.getString(key);
+
+  @override
+  Future<void> setString(String key, String value) => PlatformStorage.setString(key, value);
+
+  @override
+  Future<void> removeString(String key) => PlatformStorage.remove(key);
+
+  @override
+  Future<Uint8List?> getBytes(String key) => PlatformStorage.getBytes(key);
+
+  @override
+  Future<void> setBytes(String key, Uint8List value) => PlatformStorage.setBytes(key, value);
+
+  @override
+  Future<void> removeBytes(String key) => PlatformStorage.removeBytes(key);
+}
 
 /// Service providing client-side persistence (Web localStorage / memory).
 class StorageService {

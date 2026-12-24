@@ -1,21 +1,25 @@
-// ignore: avoid_web_libraries_in_flutter, deprecated_member_use
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
+import 'package:web/web.dart' as web;
 
 /// Triggers a client-side browser download of [bytes].
 Future<void> triggerBrowserDownload(Uint8List bytes, String filename, String mimeType) async {
-  final blob = html.Blob([bytes], mimeType);
-  final url = html.Url.createObjectUrlFromBlob(blob);
-  final anchor = html.AnchorElement(href: url)
-    ..setAttribute('download', filename)
+  final blob = web.Blob(
+    [bytes.toJS].toJS,
+    web.BlobPropertyBag(type: mimeType),
+  );
+  final url = web.URL.createObjectURL(blob);
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
+    ..download = filename
     ..style.display = 'none';
 
-  html.document.body?.children.add(anchor);
+  web.document.body?.appendChild(anchor);
   anchor.click();
   anchor.remove();
 
   // Delay revoking the object URL so the browser has time to finish saving.
   Future.delayed(const Duration(seconds: 4), () {
-    html.Url.revokeObjectUrl(url);
+    web.URL.revokeObjectURL(url);
   });
 }

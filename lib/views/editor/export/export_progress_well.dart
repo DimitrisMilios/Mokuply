@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../services/css_spinner.dart';
+import '../../../widgets/shared/smooth_spinner_widget.dart';
 import '../../../widgets/clay/clay.dart';
 
 /// Sunken well with the status line, the smooth spinner and a spring-filled bar.

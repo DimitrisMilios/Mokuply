@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
 import '../../widgets/clay/clay_decoration.dart';
@@ -11,8 +10,11 @@ import '../../widgets/clay/clay_decoration.dart';
 class AppTheme {
   AppTheme._();
 
+  static const String fontFamily = 'Nunito';
+
   static TextTheme textTheme() {
-    final base = GoogleFonts.nunitoTextTheme(ThemeData.light().textTheme).apply(
+    final base = ThemeData.light().textTheme.apply(
+      fontFamily: fontFamily,
       bodyColor: AppColors.textPrimary,
       displayColor: AppColors.textPrimary,
     );
@@ -40,6 +42,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: AppColors.sand,
       canvasColor: AppColors.sand,
       splashFactory: NoSplash.splashFactory,
