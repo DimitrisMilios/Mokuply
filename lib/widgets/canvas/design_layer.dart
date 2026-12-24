@@ -134,6 +134,7 @@ class _DesignLayerState extends State<DesignLayer> {
         scale: _geometry.scale,
         decodeWidth: _decodeWidth(DeviceFrameWidget.bodyWidthFor(_geometry.scale), device.scale),
         previewPlaceholder: !widget.isExporting,
+        isExporting: widget.isExporting,
       ),
     );
   }

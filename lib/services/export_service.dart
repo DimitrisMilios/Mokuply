@@ -10,6 +10,33 @@ import 'desktop_saver.dart';
 // (desktop and `flutter test`) free of dart:html.
 import 'web_downloader_stub.dart' if (dart.library.html) 'web_downloader_web.dart';
 
+/// Injectable interface for saving or downloading generated files.
+abstract interface class DownloadService {
+  Future<void> download({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  });
+}
+
+/// Default [DownloadService] backed by browser download on web and
+/// [DesktopSaver] on desktop platforms.
+class PlatformDownloadService implements DownloadService {
+  const PlatformDownloadService();
+
+  @override
+  Future<void> download({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) =>
+      ExportService.downloadFileWeb(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+}
+
 class ExportService {
   /// Renders a widget at exact [targetSize] using the live Flutter binding
   /// via an Overlay insertion, then captures it with [RenderRepaintBoundary.toImage].

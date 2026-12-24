@@ -92,4 +92,34 @@ class CanvasTextItem {
       rotation: (json['rotation'] as num?)?.toDouble() ?? 0.0,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CanvasTextItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          text == other.text &&
+          font == other.font &&
+          fontSize == other.fontSize &&
+          color == other.color &&
+          weight == other.weight &&
+          alignment == other.alignment &&
+          offsetX == other.offsetX &&
+          offsetY == other.offsetY &&
+          rotation == other.rotation;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        text,
+        font,
+        fontSize,
+        color,
+        weight,
+        alignment,
+        offsetX,
+        offsetY,
+        rotation,
+      );
 }
